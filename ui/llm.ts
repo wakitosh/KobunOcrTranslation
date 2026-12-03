@@ -1,5 +1,7 @@
 /** Visitor-owned credentials and direct HTTPS calls. No secrets enter Omeka requests. */
 export { publicReadingError } from './reading-errors';
+import { modelInput } from './translation-input';
+export { modelInput, splitAnnotations, inputPreparationRevision } from './translation-input';
 export type Provider = 'local' | 'openai' | 'anthropic' | 'google';
 export type StorageMode = 'memory' | 'plain' | 'encrypted';
 type Config = { provider: Provider; model: string; storage: StorageMode };
@@ -216,14 +218,16 @@ export async function translateCommercial(source: string, signal?: AbortSignal, 
   const auth = credentials(policy);
   if (!auth.model) throw new Error('現代語訳の設定でモデルを指定してください。');
   if (!source.trim() || source.length > 16000) throw new Error('商用LLMへ送信する本文は1〜16000文字にしてください。');
+  // The returned input keeps the transcription notation; the provider receives running text plus notes.
+  const [prompt, running] = modelInput(source);
   let path: string, body: unknown;
   if (auth.provider === 'openai') {
-    path = 'responses'; body = { model: auth.model, instructions, input: source, store: false, max_output_tokens: 8192 };
+    path = 'responses'; body = { model: auth.model, instructions, input: prompt, store: false, max_output_tokens: 8192 };
   } else if (auth.provider === 'anthropic') {
-    path = 'messages'; body = { model: auth.model, max_tokens: 8192, system: instructions, messages: [{ role: 'user', content: source }] };
+    path = 'messages'; body = { model: auth.model, max_tokens: 8192, system: instructions, messages: [{ role: 'user', content: prompt }] };
   } else {
     path = `models/${encodeURIComponent(auth.model)}:generateContent`;
-    body = { systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: 'user', parts: [{ text: source }] }], generationConfig: { maxOutputTokens: 8192 } };
+    body = { systemInstruction: { parts: [{ text: instructions }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 8192 } };
   }
   const data = await providerRequest(auth, path, body, signal);
   let text = '';
@@ -242,10 +246,10 @@ export async function translateCommercial(source: string, signal?: AbortSignal, 
   text = text.trim();
   if (!text || text.length > 32000) throw new Error('現代語訳が空、または長すぎたため採用しませんでした。');
   const normalize = (value: string) => value.replace(/[\s、。，．,.「」『』・]/g, '');
-  if (source.length >= 40 && normalize(text) === normalize(source)) throw new Error('原文と同じ出力のため、現代語訳として採用しませんでした。');
+  if (running.length >= 40 && normalize(text) === normalize(running)) throw new Error('原文と同じ出力のため、現代語訳として採用しませんでした。');
   const warnings = ['商用LLMによる機械生成・未確認の訳です。画像と翻刻本文に照らして確認してください。'];
   if (/［判読困難］|［解釈未確定］/.test(text)) warnings.push('読みや解釈が確定していない箇所があります。');
-  if (source.length >= 100 && text.length < source.length * .4) warnings.push('入力に比べて訳が短いため、内容の省略がないか確認してください。');
+  if (running.length >= 100 && text.length < running.length * .4) warnings.push('入力に比べて訳が短いため、内容の省略がないか確認してください。');
   return {
     text, model: typeof data.model === 'string' ? data.model : typeof data.modelVersion === 'string' ? data.modelVersion : auth.model,
     provider: auth.provider, method: 'commercial', prompt_revision: commercialPromptRevision, warnings, input: source

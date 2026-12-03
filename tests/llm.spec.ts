@@ -925,3 +925,33 @@ for (const scenario of ['apply', 'memory-reduction', 'pending', 'unsupported']) 
     expect(requests.length).toBe(scenario === 'apply' || scenario === 'memory-reduction' ? 1 : 0);
   });
 }
+
+test('transcription notation follows the same input rules as the worker', async ({ page }) => {
+  const samples = ['春はあけぼの。', 'しはすの月夜〈頭注枕冊子〉なれと東宮御^(（の）)方。権の大夫しこう_(（伺　候）)したる',
+    '院の御か〈^(頭注)（後宇多）〉。三人ね^(注七)ぬる^(　注八 )の^(註12)', 'あ^(い', 'かな_(a(b)c)し', '〈頭注〉本文', '𠮷野^(よしの)の山', 'ゆくへもしらす〈脚注ここは一字空白〉なりにけり'];
+  const script = 'import json,sys; sys.path.insert(0,"worker"); from translation_input import model_input; '
+    + 'print(json.dumps([list(model_input(s)) for s in json.loads(sys.argv[1])], ensure_ascii=False))';
+  const worker = JSON.parse(execFileSync('python3', ['-I', '-c', script, JSON.stringify(samples)], { encoding: 'utf8' }));
+  await serveAssets(page, '<!doctype html><meta charset="utf-8"><title>fixture</title>');
+  await page.goto(origin);
+  expect(await client(page, `return ${JSON.stringify(samples)}.map(sample => api.modelInput(sample));`)).toEqual(worker);
+});
+
+test('a commercial provider receives running text and transcriber notes instead of notation', async ({ page }) => {
+  const marked = 'こうあん_(（弘安）)三年ふしみとのゝ御せん法とて〈頭注後宇多〉院の御か^(注七)';
+  await publicFixture(page, true, undefined, { ...publicData(), lines: [{ order: 1, text: marked, direction: 'vertical' }], transcription: marked });
+  let sent = '';
+  await page.route('https://api.openai.com/v1/responses', route => {
+    sent = route.request().postDataJSON().input;
+    return route.fulfill({ json: response('openai') });
+  });
+  await configure(page, 'openai');
+  page.once('dialog', dialog => void dialog.accept());
+  await page.locator('.kobun-reading__translate').click();
+  await expect(page.locator('.kobun-reading__translation')).toHaveText(translated);
+  expect(sent.split('\n\n')[0]).toBe('こうあん三年ふしみとのゝ御せん法とて院の御か');
+  for (const notation of ['^(', '_(', '〈', '注七']) expect(sent).not.toContain(notation);
+  expect(sent).toContain('【翻刻者の注記（本文ではありません。');
+  expect(sent).toContain('・「こうあん」の左傍（横書きでは下）：（弘安）');
+  expect(sent).toContain('・頭注：後宇多');
+});

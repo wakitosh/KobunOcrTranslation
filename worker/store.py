@@ -518,8 +518,9 @@ class Store(CacheStorage):
             }
             if method == 'commercial':
                 from translation_policy import check_text
+                from translation_input import model_input
                 try:
-                    translation['text'], warnings, _ = check_text(text, source['text'])
+                    translation['text'], warnings, _ = check_text(text, model_input(source['text'])[1])
                 except ValueError as error:
                     raise Problem(str(error)) from error
                 translation.update(provider=provider, prompt_revision=prompt_revision,
