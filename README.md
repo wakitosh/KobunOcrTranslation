@@ -95,7 +95,7 @@ RHEL 9.7では[INSTALL_RHEL9.md](INSTALL_RHEL9.md)のGitHub取得＋一括イン
 
 取得済みモデルの切替は、モジュール設定の「実行サービス」で完結します。**LLMサーバを停止 →「起動するモデル」で選択 → LLMサーバを起動**の順に操作してください。設定フォームの保存は不要です。workerが稼働中の場合は新規処理受付を一時停止し、workerの停止・設定更新・復帰を自動で行います。停止中のworkerは自動起動しません。起動時にSHA-256を検証し、切替・起動操作の失敗時は元の設定へ戻します。未取得・容量不一致のモデルは選択できません。CPU／Metal、スレッド数、文脈長は維持します。
 
-ローカルLLMの候補はQwen3-4B、Qwen3.5-9B、Qwen3.5-35B-A3B（いずれもQ4_K_M）です。35B-A3Bのモデルファイルは22.29GBで、十分なメモリが必要です。CPU実行に加え、macOSではMetalによるGPU実行を明示選択できます。切替手順は[LOCAL_MACOS.md](LOCAL_MACOS.md)、配布・容量の詳細は[DISTRIBUTION.md](DISTRIBUTION.md)を参照してください。
+ローカルLLMの候補はQwen3-4B、Qwen3.5-9B、Qwen3.5-35B-A3B、Qwen3.6-35B-A3Bです。いずれもQ4_K_M版を使います。35B-A3Bのモデルファイルは3.5が22.29 GB、3.6が20.54 GBです。CPU実行に加え、macOSではMetalによるGPU実行を明示選択できます。切替手順は[LOCAL_MACOS.md](LOCAL_MACOS.md)、配布・容量の詳細は[DISTRIBUTION.md](DISTRIBUTION.md)を参照してください。
 
 モジュール設定の「実行サービス」にはworkerとLLMサーバの稼働・準備状態、モデル名とCPU／Metal、実行中と待機中の件数を表示します。モデル読込中は状態を自動更新します。全体管理者だけが起動・停止・再起動・モデル切替できます。処理中ジョブがある間は停止・再起動・モデル切替を拒否します。workerに独立した自動起動サービスはありません。運用サービス自体が停止した場合は、RHEL 9.7では`sudo systemctl start kobun-ocr-control.service`で起動します。macOSのローカル環境では[LOCAL_MACOS.md](LOCAL_MACOS.md)を参照してください。既存の運用サービスは更新・再起動が必要です。
 

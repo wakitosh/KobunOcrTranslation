@@ -25,7 +25,13 @@ from install_resources import install as install_resource_service
 
 UNIT = 'kobun-ocr-control.service'
 MARKER = '# Managed by KobunOcrTranslation install_rhel9.py'
-MODELS = ['qwen35-9b-q4km', 'qwen3-4b-q4km', 'none', 'qwen35-35b-a3b-q4km']
+INITIAL_LOCAL_GIB = {
+    'qwen35-9b-q4km': 20,
+    'qwen3-4b-q4km': 10,
+    'none': 3,
+    'qwen35-35b-a3b-q4km': 40,
+    'qwen36-35b-a3b-q4km': 40,
+}
 
 
 def absolute_path(value):
@@ -53,7 +59,7 @@ def arguments(argv=None):
     parser.add_argument('--prefix', type=absolute_path, default=Path('/opt/kobun-ocr-translation'))
     parser.add_argument('--php-user', type=account, required=True, help='Unix user running PHP-FPM/httpd (e.g. apache)')
     parser.add_argument('--service-user', type=account, default='kobunocr')
-    parser.add_argument('--model', choices=MODELS, default=MODELS[0])
+    parser.add_argument('--model', choices=INITIAL_LOCAL_GIB, default='qwen35-9b-q4km')
     parser.add_argument('--models-nfs', action='store_true', help='Require an operator-mounted NFS share at <prefix>/runtime/models; keep other data local')
     parser.add_argument('--image-host', type=host, action='append', required=True, help='IIIF image host; repeat if necessary')
     parser.add_argument('--resource-host', type=host, action='append', default=[], help='Archive/manifest host; repeat if necessary')
@@ -271,8 +277,7 @@ def check_storage(args):
         if shutil.disk_usage(models).free < pending + gib:
             raise ValueError('Insufficient NFS space for missing models and 1 GiB of headroom.')
     else:
-        minimum = ({'none': 3, MODELS[1]: 10, MODELS[0]: 20, 'qwen35-35b-a3b-q4km': 40}[args.model] * gib
-            if initial else 3 * gib + pending)
+        minimum = INITIAL_LOCAL_GIB[args.model] * gib if initial else 3 * gib + pending
         if local_free < minimum:
             raise ValueError('Insufficient free disk for setup (models, build and virtual environment).')
 

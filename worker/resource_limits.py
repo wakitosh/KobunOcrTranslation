@@ -14,7 +14,7 @@ UNIT = 'kobun-ocr-control.service'
 SOCKET = '/run/kobun-ocr-resources.sock'
 MIB = 1024**2
 MODEL_MEMORY = {'none': 4096, 'qwen3-4b-q4km': 8192, 'qwen35-9b-q4km': 16384,
-                'qwen35-35b-a3b-q4km': 49152}
+                'qwen35-35b-a3b-q4km': 49152, 'qwen36-35b-a3b-q4km': 49152}
 
 
 def validate(value):

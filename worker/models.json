@@ -38,6 +38,19 @@
       "license": "Apache-2.0",
       "license_url": "https://huggingface.co/Qwen/Qwen3.5-35B-A3B/blob/main/LICENSE",
       "url": "https://huggingface.co/bartowski/Qwen_Qwen3.5-35B-A3B-GGUF/resolve/3d2a22d4eb631b9c8fd2be94599dc2fd84b4a595/Qwen_Qwen3.5-35B-A3B-Q4_K_M.gguf"
+    },
+    {
+      "id": "qwen36-35b-a3b-q4km",
+      "name": "Qwen3.6-35B-A3B",
+      "filename": "Qwen3.6-35B-A3B-Q4_K_M.gguf",
+      "repository": "ggml-org/Qwen3.6-35B-A3B-GGUF",
+      "revision": "eb0b3cc97fecddab7eee6e6ffdbe92d2a00afcea",
+      "source_filename": "Qwen3.6-35B-A3B-Q4_K_M.gguf",
+      "sha256": "f4ffe03c9139e6a905a5d346f77d9fabdd179367c3280dfd005d1e75ca5ed8c8",
+      "size_bytes": 20542732576,
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/Qwen/Qwen3.6-35B-A3B/blob/main/LICENSE",
+      "url": "https://huggingface.co/ggml-org/Qwen3.6-35B-A3B-GGUF/resolve/eb0b3cc97fecddab7eee6e6ffdbe92d2a00afcea/Qwen3.6-35B-A3B-Q4_K_M.gguf"
     }
   ],
   "ocr": [
