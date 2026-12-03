@@ -70,5 +70,70 @@
       "license": "CC-BY-4.0",
       "license_url": "https://github.com/ndl-lab/ndlkotenocr-lite/blob/ede4283845cdc0ba2bda8b7ebfc3dc80b33c92c8/LICENCE"
     }
+  ],
+  "dictionaries": [
+    {
+      "id": "unidic-chuko",
+      "name": "中古和文UniDic 2025.12",
+      "scope": "平安時代の仮名文学などの和文",
+      "filename": "unidic-chuko-v202512.zip",
+      "size_bytes": 194959833,
+      "extracted_bytes": 451426487,
+      "sha256": "2cdc331217657a3d55ec1cb898a54b44d78d8b4590d61f433adbd41fe1f10504",
+      "url": "https://clrd.ninjal.ac.jp/unidic_archive/2512/unidic-chuko-v202512.zip",
+      "license": "CC-BY-NC-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "attribution": "国立国語研究所「通時コーパス」プロジェクト / National Institute for Japanese Language and Linguistics, Diachronic Corpus Project",
+      "source_page": "https://clrd.ninjal.ac.jp/unidic/download_all.html",
+      "files": [
+        "char.bin",
+        "dicrc",
+        "matrix.bin",
+        "sys.dic",
+        "unk.dic"
+      ]
+    },
+    {
+      "id": "unidic-chusei-bungo",
+      "name": "中世文語UniDic 2025.12",
+      "scope": "鎌倉時代の軍記・説話・日記などの文語文",
+      "filename": "unidic-chusei-bungo-v202512.zip",
+      "size_bytes": 444609742,
+      "extracted_bytes": 860746440,
+      "sha256": "f61df186fb05bab53cbf24ef4eed371e5ca8839b89dd323dc27c0a998e8f5586",
+      "url": "https://clrd.ninjal.ac.jp/unidic_archive/2512/unidic-chusei-bungo-v202512.zip",
+      "license": "CC-BY-NC-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "attribution": "国立国語研究所「通時コーパス」プロジェクト / National Institute for Japanese Language and Linguistics, Diachronic Corpus Project",
+      "source_page": "https://clrd.ninjal.ac.jp/unidic/download_all.html",
+      "files": [
+        "char.bin",
+        "dicrc",
+        "matrix.bin",
+        "sys.dic",
+        "unk.dic"
+      ]
+    },
+    {
+      "id": "unidic-kinsei-bungo",
+      "name": "近世文語UniDic 2025.12",
+      "scope": "近世の紀行文・序文などの文語資料",
+      "filename": "unidic-kinsei-bungo-v202512.zip",
+      "size_bytes": 1490749329,
+      "extracted_bytes": 2863225926,
+      "sha256": "a93e878d2f9d0ed94e25ff3dff79671e43041c2f6f236122c8582301814bd505",
+      "url": "https://clrd.ninjal.ac.jp/unidic_archive/2512/unidic-kinsei-bungo-v202512.zip",
+      "license": "CC-BY-NC-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "attribution": "国立国語研究所「通時コーパス」プロジェクト / National Institute for Japanese Language and Linguistics, Diachronic Corpus Project",
+      "source_page": "https://clrd.ninjal.ac.jp/unidic/download_all.html",
+      "files": [
+        "char.bin",
+        "dicrc",
+        "matrix.bin",
+        "sys.dic",
+        "unk.dic"
+      ]
+    }
   ]
 }

@@ -19,6 +19,7 @@ import unicodedata
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+import morph_gloss
 import translation_input
 import translation_policy as policy
 
@@ -103,6 +104,10 @@ def translate(payload, config):
     source = payload.get('input_text', original.replace('\n', ''))
     # Saved input keeps its notation; the model gets running text plus labelled notes.
     prompt_source, plain_source, input_notes = translation_input.model_input(source)
+    # Optional dictionary hints follow the transcriber's notes; checks still use plain_source.
+    word_hints, word_hint_status = morph_gloss.hint_block(plain_source, config)
+    if word_hints:
+        prompt_source += '\n\n' + word_hints
     revision = config.get('prompt_revision', PROMPT_REVISION)
     if revision not in ['kobun-ja-translation-1', 'kobun-ja-translation-2', 'kobun-ja-translation-3', policy.REVISION, policy.TEXT_REVISION, policy.MODERN_REVISION]:
         raise ValueError('不明なプロンプト版です。')
@@ -165,6 +170,8 @@ def translate(payload, config):
         "metrics": {"input_tokens": len(tokens), "usage": response.get("usage"), "timings": response.get("timings"), "finish_reason": choice["finish_reason"],
         "prompt_revision": revision, 'text_overlap_ratio': overlap,
         'input_preparation': translation_input.REVISION, 'input_notes': len(input_notes),
+        'word_hints': word_hint_status, 'word_hint_revision': morph_gloss.REVISION,
+        'word_hint_dictionary': config.get('gloss_dictionary') or '',
         'prompt_contains_instructions': system in prompt, 'message_layout': 'user-instruction' if revision == policy.TEXT_REVISION else 'system-and-user',
         "generation_settings": {**sampling, "seed": 20260915, "max_tokens": max_output, 'enable_thinking': template['enable_thinking']},
         "llm_model_sha256": config.get("llm_model_sha256"), "llama_revision": config.get("llama_revision")}}

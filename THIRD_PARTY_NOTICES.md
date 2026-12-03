@@ -47,6 +47,13 @@ React / React DOM (MIT) and OpenSeadragon (BSD-3-Clause) are bundled by Vite. Th
 - GGUF conversion: [ggml-org/Qwen3.6-35B-A3B-GGUF](https://huggingface.co/ggml-org/Qwen3.6-35B-A3B-GGUF), revision `eb0b3cc97fecddab7eee6e6ffdbe92d2a00afcea`, Q4_K_M.
 - The module uses text inference and downloads the fixed model weights to the private runtime.
 
+## Optional word-hint dictionaries
+
+- [UniDic for historical Japanese](https://clrd.ninjal.ac.jp/unidic/download_all.html) (中古和文UniDic, 中世文語UniDic, 近世文語UniDic), ver. 2025.12, by the National Institute for Japanese Language and Linguistics (NINJAL), Diachronic Corpus Project.
+- License: [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/). NINJAL asks for prior consultation before commercial use and for acknowledgement when results obtained with the dictionaries are published.
+- The dictionaries are not bundled. They are downloaded on request into the private runtime with the archive size and SHA-256 recorded in `worker/models.json`, and are not modified.
+- Analyzer: [mecab-python3](https://github.com/SamuraiT/mecab-python3) 1.0.12 (BSD-3-Clause), which includes [MeCab](https://taku910.github.io/mecab/) 0.996 (GPL-2.0, LGPL-2.1 or BSD, at the user's choice). Installed from `worker/requirements.lock`.
+
 ## License scope of this distribution
 
 The original code of Kobun OCR / Translation is distributed under GPL-3.0-or-later. That license does not replace the licenses on the third-party material listed above. The adapted honkoku-ocr-web material and the bundled NDL runtime subset remain subject to CC BY 4.0, with attribution and change notices preserved here and in the corresponding source files.

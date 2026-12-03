@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from assets import catalog, model_entry, verify
+from assets import catalog, dictionary_dir, dictionary_entry, model_entry, verify, verify_dictionary
 from translation_policy import MODERN_REVISION
 from model_storage import check_runtime_models
 
@@ -98,6 +98,28 @@ def initialize(runtime, model_id=None, ocr_only=False, llm_backend=None):
     return config
 
 
+def set_word_hints(runtime, dictionary_id):
+    """Enable dictionary word hints for translation, or disable them with 'none'. Restart the worker afterwards."""
+    file = runtime/'config.json'
+    if not file.exists():
+        raise ValueError('Initialize the runtime first.')
+    config = json.loads(file.read_text())
+    if dictionary_id == 'none':
+        config.pop('gloss_dictionary', None)
+        config.pop('gloss_dictionary_dir', None)
+    else:
+        import importlib.util
+        entry = dictionary_entry(dictionary_id)
+        directory = dictionary_dir(runtime, entry)
+        if not verify_dictionary(directory, entry):
+            raise ValueError(f'Dictionary not installed or invalid: {dictionary_id}. Fetch it first with assets.py.')
+        if importlib.util.find_spec('MeCab') is None:
+            raise ValueError('mecab-python3 is missing from the worker environment; reinstall requirements.lock.')
+        config.update(gloss_dictionary=dictionary_id, gloss_dictionary_dir=str(directory))
+    write_config(runtime, config)
+    return config
+
+
 def llama_command(runtime, config):
     from execution_policy import load_policy, llm_parallel
     parallel = llm_parallel(load_policy(runtime/'data'))
@@ -124,15 +146,22 @@ def llama_command(runtime, config):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['init', 'start', 'stop', 'status'])
+    parser.add_argument('action', choices=['init', 'start', 'stop', 'status', 'word-hints'])
     parser.add_argument('--runtime', type=Path, default=Path(os.environ.get('KOBUN_RUNTIME', DEFAULT_RUNTIME)))
     parser.add_argument('--model', help='Model id; only for init. See assets.py list.')
     parser.add_argument('--llm-backend', choices=['cpu', 'metal'], help='Only for init; default preserves the current backend (cpu on first setup).')
     parser.add_argument('--ocr-only', action='store_true', help='Initialize without a local LLM; only for init.')
     parser.add_argument('--service', choices=['all', 'llama', 'worker'], default='all',
         help='Start or stop one service. The default is both services.')
+    parser.add_argument('--dictionary', help="Only for word-hints: a dictionary id from assets.py list, or 'none'.")
     args = parser.parse_args()
     runtime = args.runtime.resolve()
+    if (args.action == 'word-hints') != bool(args.dictionary):
+        parser.error('word-hints requires --dictionary, which is accepted only there')
+    if args.action == 'word-hints':
+        config = set_word_hints(runtime, args.dictionary)
+        print(f'Word hints: {config.get("gloss_dictionary") or "disabled"}. Restart the worker to apply.')
+        return
     if (args.model or args.ocr_only or args.llm_backend) and args.action != 'init':
         parser.error('--model/--ocr-only/--llm-backend are only accepted with init; stop before switching')
     if args.action == 'init':

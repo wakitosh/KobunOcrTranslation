@@ -6,3 +6,4 @@ lxml==5.4.0
 networkx==3.3
 ordered-set==4.1.0
 tqdm==4.66.4
+mecab-python3==1.0.12
