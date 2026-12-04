@@ -20,6 +20,7 @@ from cache_storage import CacheStorage
 from cache_policy import CACHE_WORKFLOWS, VERSION
 from execution_policy import load_policy, validate_policy as validate_execution_policy, llm_parallel
 import translation_progress
+import word_hint_dictionaries
 
 
 class Problem(Exception):
@@ -654,6 +655,7 @@ class Store(CacheStorage):
                 self.cache_policy['translation_mode'] != 'shared' or self.cache_scope(doc['source']) != 'shared'):
                 raise Problem('機械現代語訳は閲覧ごとの一時処理として実行してください。', 409)
             selected = body.get('line_ids')
+            hints = self._word_hint_choice(doc, operation, body)
             draft = doc.get('translation_draft') if operation == 'translate' and not cache_actor else None
             if draft:
                 if selected is not None and selected != draft['line_ids']:
@@ -662,7 +664,8 @@ class Store(CacheStorage):
             # A double click joins an existing identical operation, without spawning a process.
             current = doc.get("job", {})
             if current.get("status") in ("queued", "running"):
-                if current["operation"] == operation and current.get("line_ids") == selected:
+                if (current["operation"] == operation and current.get("line_ids") == selected
+                        and current.get('word_hint_dictionary') == hints):
                     return doc
                 raise Problem("このページは処理中です。", 409)
             self.check_revision(doc, body.get("base_revision"))
@@ -689,6 +692,8 @@ class Store(CacheStorage):
                 job['request_scope'] = request_scope
             if operation == 'translate':
                 job['input_text'] = draft['text'] if draft else ''.join(line.get('raw', '') for line in targets)
+                if hints is not None:
+                    job['word_hint_dictionary'] = hints
                 if doc.get('workflow') == 'assist':
                     doc['translation_attempted_at'] = job['accepted_at']
             if cache_actor:
@@ -706,6 +711,26 @@ class Store(CacheStorage):
             self._waiting.append((ident, copy.deepcopy(job)))
             self._dispatch()
             return self.get(ident)
+
+    def _word_hint_choice(self, doc, operation, body):
+        """Dictionary chosen for this request ('' for none), or None to use the runtime default."""
+        if body.get('word_hint_dictionary') is None:
+            return None
+        if operation != 'translate':
+            raise Problem('語の手掛かりの辞書は現代語訳にだけ指定できます。')
+        try:
+            choice = word_hint_dictionaries.resolve(body['word_hint_dictionary'])
+        except ValueError as exc:
+            raise Problem(str(exc)) from exc
+        if choice and not word_hint_dictionaries.directory(choice, self.config):
+            raise Problem('指定した語の手掛かりの辞書は導入されていません。')
+        # A shared cached translation must not depend on who asked for it.
+        if doc.get('workflow') == 'assist' and choice != (self.config.get('gloss_dictionary') or ''):
+            raise Problem('共有の訳は既定の辞書で作成します。', 409)
+        return choice
+
+    def word_hint_dictionaries(self):
+        return word_hint_dictionaries.listing(self.config)
 
     def run_engine(self, payload, folder):
         atomic_json(folder/"input.json", payload)
@@ -743,6 +768,9 @@ class Store(CacheStorage):
                 if job['operation'] == 'translate':
                     payload['input_text'] = job['input_text']
                     payload['speed_profile'] = translation_progress.profile_from_samples(self.speed_samples)
+                    if 'word_hint_dictionary' in job:
+                        payload['word_hint_dictionary'] = job['word_hint_dictionary']
+                        payload['word_hint_dictionary_dir'] = word_hint_dictionaries.directory(job['word_hint_dictionary'], self.config)
             if job['operation'] == 'ocr':
                 stages = {}
                 for operation in ('layout', 'recognize'):
@@ -796,7 +824,8 @@ class Store(CacheStorage):
                 for operation, stage_metrics in result.get('stage_metrics', {job['operation']: metrics}).items():
                     provenance[operation] = {key: stage_metrics[key] for key in (
                         'ndl_revision', 'weights_sha256', 'llm_model_sha256', 'llama_revision',
-                        'prompt_revision', 'engine_ms', 'end_to_end_ms') if key in stage_metrics}
+                        'prompt_revision', 'word_hint_dictionary', 'word_hint_revision', 'engine_ms', 'end_to_end_ms')
+                        if key in stage_metrics}
                     provenance[operation]['recorded_at'] = time.time()
                 doc.update(job=job, last_metrics=metrics, status=job["operation"], publication_state='draft')
                 if doc.get('workflow') in CACHE_WORKFLOWS:

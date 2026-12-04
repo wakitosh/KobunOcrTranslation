@@ -97,6 +97,10 @@ def local_json(base, endpoint, body, timeout=240, token_file=None):
 
 
 def translate(payload, config):
+    if 'word_hint_dictionary' in payload:
+        # The request chose another installed dictionary, or none, instead of the runtime default.
+        config = {**config, 'gloss_dictionary': payload['word_hint_dictionary'] or None,
+                  'gloss_dictionary_dir': payload.get('word_hint_dictionary_dir') or None}
     if config.get('llm_model_id') == '':
         raise ValueError('ローカルLLMは未導入です。モデルを導入するか、商用APIまたは訳文の直接入力を使用してください。')
     lines = payload["lines"]

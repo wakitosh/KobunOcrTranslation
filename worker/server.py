@@ -173,6 +173,9 @@ def make_handler(store, token, config):
                             downloads.release()
                         self.respond(201, doc)
                         return
+                if parts == ['dictionaries'] and self.command == 'GET':
+                    self.respond(200, store.word_hint_dictionaries())
+                    return
                 if parts == ["documents", "find"] and self.command == "POST":
                     source = self.body()
                     for key in ("media_id", "item_id"):
@@ -262,6 +265,7 @@ def main():
     lease = (runtime/"worker.lock").open("a")
     fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
     config = worker_config(json.loads((runtime/"config.json").read_text()))
+    config.setdefault('gloss_dictionaries_root', str(runtime/'models'/'dictionaries'))
     from model_storage import check_runtime_models
     check_runtime_models(runtime, config)
     token_file = runtime/"backend-token"

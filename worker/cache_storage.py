@@ -259,7 +259,8 @@ class CacheStorage:
             problem('一時保存領域が使用中です。処理が完了してからもう一度実行してください。', 429)
 
     def start_private_translation(self, ident, body):
-        if set(body) - {'scope', 'base_revision', 'request_scope'} or not {'scope', 'base_revision'} <= set(body) or body['scope'] == 'shared':
+        if (set(body) - {'scope', 'base_revision', 'request_scope', 'word_hint_dictionary'}
+                or not {'scope', 'base_revision'} <= set(body) or body['scope'] == 'shared'):
             problem('閲覧セッションの指定が不正です。')
         scope = self.cache_scope({'workflow': 'assist_translation', 'cache_scope': body['scope']})
         with self.lock:
@@ -291,7 +292,7 @@ class CacheStorage:
             self.commit(child, 'private_translation_input')
             try:
                 return self.submit(child['id'], {'operation': 'translate', 'base_revision': child['revision'],
-                    'request_scope': request_scope}), True
+                    'request_scope': request_scope, 'word_hint_dictionary': body.get('word_hint_dictionary')}), True
             except Exception:
                 self._delete_cache_doc(child)
                 raise

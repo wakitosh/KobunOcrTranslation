@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.17.0 - 2026-12-04
+
+- 語の手掛かりの辞書を、現代語訳の要求ごとに選べるようにした（worker API）。`POST /documents/<id>/jobs` と `POST /documents/<id>/private-translation` に `word_hint_dictionary`（辞書のID、または `none`）を添えると、既定の辞書の代わりに使う。`models.json` にあり、照合済みで導入されている辞書だけを受け付ける。
+- 共有キャッシュの訳は、要求した人によって変わらないよう既定の辞書でだけ作る（他の辞書の指定は409）。
+- `GET /dictionaries` で、カタログの辞書の導入状態と既定の辞書を返す。
+- 訳の処理条件（`provenance`）に、使った辞書（`word_hint_dictionary`）と手掛かりの版（`word_hint_revision`）を記録。
+- 指定した辞書が実行時に見つからない場合は、手掛かりなしで訳し、実行記録の `word_hints` に「導入されていない」と残す（「無効」とは区別する）。
+- 管理画面・公開画面からの選択はまだない。
+
+更新時の注意: worker の `word_hint_dictionaries.py`（新規）、`store.py`、`cache_storage.py`、`server.py`、`engine.py`、`morph_gloss.py` を更新し、workerを再起動する。LLMサーバ・運用サービスの再起動は不要。
+
 ## 0.16.0 - 2026-12-04
 
 - 語の手掛かりの辞書に、歴史的日本語用UniDicの中世口語・近世江戸口語・近世上方口語（ver. 2025.12）を追加。`models.json` に配布元・サイズ・SHA-256・ライセンスを記録し、`assets.py fetch --dictionary <id>` で取得できる。

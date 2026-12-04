@@ -68,6 +68,9 @@ class HintBlockTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             config = {'gloss_dictionary': 'unidic-chuko', 'gloss_dictionary_dir': tmp}
             self.assertEqual(hint_block('あかす', config), ('', 'unavailable: dictionary not installed'))
+        # A chosen dictionary that disappeared before the job ran is reported, not treated as disabled.
+        self.assertEqual(hint_block('あかす', {'gloss_dictionary': 'unidic-kinsei-edo', 'gloss_dictionary_dir': None}),
+                         ('', 'unavailable: dictionary not installed'))
 
     def test_hints_carry_the_header_and_status(self):
         with tempfile.TemporaryDirectory() as tmp:

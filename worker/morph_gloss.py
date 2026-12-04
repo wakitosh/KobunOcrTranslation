@@ -143,9 +143,9 @@ def gloss_lines(text, analyzer):
 def hint_block(text, config):
     """Return (block to append or '', status for the run record)."""
     dictionary = config.get('gloss_dictionary_dir')
-    if not config.get('gloss_dictionary') or not dictionary:
+    if not config.get('gloss_dictionary'):
         return '', 'disabled'
-    if not (Path(dictionary) / 'sys.dic').is_file():
+    if not dictionary or not (Path(dictionary) / 'sys.dic').is_file():
         return '', 'unavailable: dictionary not installed'
     try:
         lines = gloss_lines(text, Analyzer(dictionary))
