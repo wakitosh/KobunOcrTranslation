@@ -73,6 +73,9 @@ class Estimator:
         self.started = clock()
         self.generation_started = None
         self.first_decoded = 0
+        self.processed = 0
+        self.processed_at = self.started
+        self.prompt_speed = None
 
     def update(self, slot):
         now = self.clock()
@@ -84,16 +87,16 @@ class Estimator:
         prompt_speed = self.profile['prompt_tokens_per_second']
         generation_speed = self.profile['generation_tokens_per_second']
         if decoded == 0:
-            elapsed = now - self.started
             new_tokens = max(0, self.prompt_tokens - cached)
-            if processed and elapsed >= MIN_OBSERVATION:
-                prompt_speed = max(processed / elapsed, 0.1)
-            if processed:
-                remaining_prompt = max(0, new_tokens - processed) / prompt_speed
-            else:
-                # On CPU, llama.cpp may process the whole prompt as one batch and report
-                # nothing until it ends: count down from the expected prompt time instead.
-                remaining_prompt = max(1.0, new_tokens / prompt_speed - elapsed)
+            # llama.cpp reports processed prompt tokens per batch (e.g. 512 at a time),
+            # and on CPU possibly only when the whole prompt is done. Measure the speed
+            # when the count changes and count down from that report in between.
+            if processed > self.processed:
+                if now - self.started >= MIN_OBSERVATION:
+                    self.prompt_speed = max(processed / (now - self.started), 0.1)
+                self.processed, self.processed_at = processed, now
+            speed = self.prompt_speed or prompt_speed
+            remaining_prompt = max(1.0, max(0, new_tokens - self.processed) / speed - (now - self.processed_at))
             eta = remaining_prompt + self.expected / generation_speed
             return {'phase': 'prompt', 'eta_seconds': eta, 'generated': 0, 'expected': self.expected}
         if self.generation_started is None:

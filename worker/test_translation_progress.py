@@ -43,6 +43,15 @@ class EstimatorTest(unittest.TestCase):
         clock.now += 10
         self.assertAlmostEqual(estimator.update(slot(processed=0))['eta_seconds'], 1.0 + 50 / 5)
 
+    def test_prompt_processed_in_batches_keeps_counting_down_between_reports(self):
+        clock = Clock()
+        estimator = tp.Estimator(1637, 50, self.profile, clock)  # 716 cached, 921 new
+        clock.now += 30
+        first = estimator.update(slot(prompt=1637, processed=512))['eta_seconds']
+        self.assertAlmostEqual(first, 409 / (512 / 30) + 50 / 5)
+        clock.now += 10
+        self.assertAlmostEqual(estimator.update(slot(prompt=1637, processed=512))['eta_seconds'], first - 10)
+
     def test_generation_uses_the_measured_speed_after_two_seconds(self):
         clock = Clock()
         estimator = tp.Estimator(753, 50, self.profile, clock)
