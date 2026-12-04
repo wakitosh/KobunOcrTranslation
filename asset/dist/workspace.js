@@ -1,6 +1,6 @@
-import { c as fn, j as e, r as o, p as vn, I as kn, d as at, a as st, l as rt, b as wn, e as Jt, f as yn } from "./viewer-CliHQYVE.js";
-import { llmState as Xt, subscribeLlm as _n, providerNames as lt, mountLlmSettings as Nn, confirmCommercial as Cn, translateCommercial as Sn } from "./llm.js";
-const D = document.getElementById("kobun-workspace"), c = D.dataset.canManage === "1", L = D.dataset.canEditTranscription === "1", Ln = D.dataset.transcriptionScope === "all" ? "all" : "owned", qt = (a) => `${D.dataset.proxy}?endpoint=${encodeURIComponent(a)}`;
+import { c as vn, j as e, r as o, p as kn, I as wn, d as at, a as st, l as rt, b as yn, e as Jt, f as _n } from "./viewer-CliHQYVE.js";
+import { llmState as Xt, subscribeLlm as Nn, providerNames as lt, remainingTimeText as Wt, mountLlmSettings as Cn, confirmCommercial as Sn, translateCommercial as $n } from "./llm.js";
+const D = document.getElementById("kobun-workspace"), c = D.dataset.canManage === "1", $ = D.dataset.canEditTranscription === "1", Ln = D.dataset.transcriptionScope === "all" ? "all" : "owned", Kt = (a) => `${D.dataset.proxy}?endpoint=${encodeURIComponent(a)}`;
 async function ct(a) {
   if (!a.headers.get("content-type")?.includes("json")) throw new Error("ログイン状態と接続を確認し、ページを再読み込みしてください。");
   const m = await a.json();
@@ -8,7 +8,7 @@ async function ct(a) {
   return m;
 }
 async function v(a, m = "GET", b) {
-  return ct(await fetch(qt(a), {
+  return ct(await fetch(Kt(a), {
     method: m,
     credentials: "same-origin",
     cache: "no-store",
@@ -22,19 +22,19 @@ const fe = [
   { id: "transcription", title: "翻刻確認", description: "画像と照らし合わせ、認識した文字を直します。" },
   { id: "translation", title: "現代語訳（任意）", description: "必要に応じて翻訳する範囲と本文を確認し、訳文を作ります。" },
   { id: "publication", title: "確認・公開", description: "責任表示と権利情報を確認し、公開状態を変更します。" }
-], z = (a) => ["queued", "running"].includes(a?.job?.status || ""), $n = (a) => a.publication_state === "reviewed" || a.publication_state === "published" || a.transcription_credit || a.review_note || Object.keys(a.transcription_metadata || {}).length > 0 ? "publication" : a.translation || a.translation_draft ? "translation" : a.lines.length && a.lines.every((m) => m.raw !== void 0) ? "transcription" : "layout", On = (a) => a.map((m, b) => ({ ...m, readingOrder: b + 1 })), ke = { layout: "レイアウト認識", recognize: "文字認識", translate: "現代語訳", queued: "処理待ち", running: "処理中", human_edit: "レイアウトの手動修正", transcription_edit: "翻刻の修正", image_saved: "画像の保存", translation_input_edit: "翻訳用本文の編集", translation_manual: "現代語訳の入力・修正", translation_commercial: "商用LLMの現代語訳を取り込み", translation_delete: "現代語訳の削除", publication_draft: "下書きへ変更", publication_reviewed: "確認済みへ変更", publication_published: "公開", publication_metadata: "責任表示・研究成果情報の変更", interrupted: "中断", error: "処理失敗" }, Wt = { draft: "下書き", reviewed: "確認済み", published: "公開中" };
-function Kt(a) {
+], z = (a) => ["queued", "running"].includes(a?.job?.status || ""), On = (a) => a.publication_state === "reviewed" || a.publication_state === "published" || a.transcription_credit || a.review_note || Object.keys(a.transcription_metadata || {}).length > 0 ? "publication" : a.translation || a.translation_draft ? "translation" : a.lines.length && a.lines.every((m) => m.raw !== void 0) ? "transcription" : "layout", Rn = (a) => a.map((m, b) => ({ ...m, readingOrder: b + 1 })), ke = { layout: "レイアウト認識", recognize: "文字認識", translate: "現代語訳", queued: "処理待ち", running: "処理中", human_edit: "レイアウトの手動修正", transcription_edit: "翻刻の修正", image_saved: "画像の保存", translation_input_edit: "翻訳用本文の編集", translation_manual: "現代語訳の入力・修正", translation_commercial: "商用LLMの現代語訳を取り込み", translation_delete: "現代語訳の削除", publication_draft: "下書きへ変更", publication_reviewed: "確認済みへ変更", publication_published: "公開", publication_metadata: "責任表示・研究成果情報の変更", interrupted: "中断", error: "処理失敗" }, qt = { draft: "下書き", reviewed: "確認済み", published: "公開中" };
+function zt(a) {
   return (!a.status || ["image", "image_saved"].includes(a.status)) && (!a.publication_state || a.publication_state === "draft") && !a.job && a.lines.length === 0 && a.regions.length === 0 && !a.translation && !a.translation_draft && !a.transcription_credit?.trim() && !a.review_note?.trim() && !Object.values(a.transcription_metadata || {}).some((m) => m?.trim()) && Object.keys(a.provenance || {}).length === 0;
 }
-function Rn(a) {
+function Tn(a) {
   return [
     a.started ? `${a.started}ページ着手済み` : "",
     a.imageOnly ? `画像読込のみ ${a.imageOnly}ページ` : ""
   ].filter(Boolean).join("・");
 }
-function Tn(a) {
+function Dn(a) {
   if (!a) return { label: "未着手" };
-  if (Kt(a)) return { label: "画像読込のみ" };
+  if (zt(a)) return { label: "画像読込のみ" };
   const m = a.lines.length > 0 && a.lines.every((g) => g.raw !== void 0);
   let b = a.publication_state === "published" ? "公開中" : a.publication_state === "reviewed" ? "確認済み" : m ? a.transcription_credit?.trim() || a.review_note?.trim() ? "確認・公開" : a.translation || a.translation_draft ? "現代語訳" : "翻刻確認" : "レイアウト調整";
   return z(a) ? (b = a.job?.operation === "translate" ? "現代語訳" : "レイアウト調整", { label: b, detail: `${ke[a.job.operation] || "処理"}${a.job.status === "queued" ? "待ち" : "中"}` }) : { label: b, ...a.job?.status === "error" ? { detail: `${ke[a.job.operation] || "処理"}に失敗` } : {} };
@@ -52,7 +52,7 @@ function ve(a) {
   for (; m.length && m.at(-1) === ""; ) m.pop();
   return m;
 }
-function Dn(a) {
+function En(a) {
   const m = ve(a), b = [];
   let g = null;
   const F = /^[［\[]\s*[一二三四五六七八九十百〇零0-9０-９]+\s*(?:オ|ウ|表|裏)\s*[］\]]$/u;
@@ -64,12 +64,12 @@ function ot(a, m, b = "text/plain;charset=utf-8") {
   const g = URL.createObjectURL(new Blob([m], { type: b })), F = document.createElement("a");
   F.href = g, F.download = a, F.click(), setTimeout(() => URL.revokeObjectURL(g), 1e3);
 }
-function En() {
-  const a = o.useRef(null);
-  return o.useEffect(() => Nn(a.current), []), /* @__PURE__ */ e.jsx("div", { ref: a });
-}
 function In() {
-  const a = new URLSearchParams(location.search), [m, b] = o.useState(a.get("identifier") || ""), [g, F] = o.useState(""), [V, zt] = o.useState(""), [B, Vt] = o.useState([]), [ae, Ht] = o.useState(1), [we, Yt] = o.useState(0), [dt, Be] = o.useState([]), [i, ye] = o.useState(null), Je = o.useRef(null), [d, $] = o.useState("source"), [u, H] = o.useState([]), [J, ut] = o.useState("auto"), [_, N] = o.useState(null), [E, Y] = o.useState(!1), [X, se] = o.useState([]), [G, re] = o.useState([]), [Gt, ht] = o.useState(!1), [mt, S] = o.useState(""), [I, Qt] = o.useState(null), [_e, Ne] = o.useState(!1), [le, Ce] = o.useState(null), [pt, Zt] = o.useState(!0), [oe, bt] = o.useState(1), [ce, xt] = o.useState(1), [O, Se] = o.useState(""), [M, de] = o.useState(!1), [ue, Q] = o.useState(""), [he, Z] = o.useState(!1), [ee, te] = o.useState(!1), [U, w] = o.useState("input"), [ne, en] = o.useState(Xt), [y, Le] = o.useState(null), [$e, gt] = o.useState(!1), Oe = o.useRef(null), [Xe, We] = o.useState(!1), [Re, qe] = o.useState(null), [me, jt] = o.useState(""), [W, ft] = o.useState(""), [p, x] = o.useState({}), [tn, vt] = o.useState(!1), [Te, kt] = o.useState([]), [De, wt] = o.useState([]), [pe, Ke] = o.useState(""), [ze, yt] = o.useState([]), [_t, Nt] = o.useState([]), [Ct, St] = o.useState(""), Ve = o.useRef(null), r = Gt || z(i), be = E || M || he, nn = !!i && c && (me !== (i.review_note || "") || W !== (i.transcription_credit || "") || JSON.stringify(A(p)) !== JSON.stringify(A(i.transcription_metadata || {}))), ie = be || nn, He = u.slice(oe - 1, ce).map((t) => t.id), xe = !!u.length && u.every((t) => t.raw !== void 0), j = !E && !M ? i?.translation : null, Ee = fe.findIndex((t) => t.id === d), C = vn(u), Lt = C === "vertical", Ie = yn(C, J), Me = Lt ? Ie === "rtl" ? "ArrowRight" : "ArrowLeft" : "ArrowUp", Ye = Lt ? Ie === "rtl" ? "ArrowLeft" : "ArrowRight" : "ArrowDown", Ue = Me === "ArrowRight" ? "→" : Me === "ArrowLeft" ? "←" : "↑", Pe = Ye === "ArrowRight" ? "→" : Ye === "ArrowLeft" ? "←" : "↓", Ge = new Map(dt.map((t) => [t.source.media_id, t]));
+  const a = o.useRef(null);
+  return o.useEffect(() => Cn(a.current), []), /* @__PURE__ */ e.jsx("div", { ref: a });
+}
+function Mn() {
+  const a = new URLSearchParams(location.search), [m, b] = o.useState(a.get("identifier") || ""), [g, F] = o.useState(""), [V, Vt] = o.useState(""), [B, Ht] = o.useState([]), [ae, Yt] = o.useState(1), [we, Gt] = o.useState(0), [dt, Be] = o.useState([]), [i, ye] = o.useState(null), Je = o.useRef(null), [d, L] = o.useState("source"), [u, H] = o.useState([]), [J, ut] = o.useState("auto"), [_, N] = o.useState(null), [E, Y] = o.useState(!1), [X, se] = o.useState([]), [G, re] = o.useState([]), [Qt, ht] = o.useState(!1), [mt, S] = o.useState(""), [I, Zt] = o.useState(null), [_e, Ne] = o.useState(!1), [le, Ce] = o.useState(null), [pt, en] = o.useState(!0), [oe, bt] = o.useState(1), [ce, xt] = o.useState(1), [O, Se] = o.useState(""), [M, de] = o.useState(!1), [ue, Q] = o.useState(""), [he, Z] = o.useState(!1), [ee, te] = o.useState(!1), [U, w] = o.useState("input"), [ne, tn] = o.useState(Xt), [y, $e] = o.useState(null), [Le, gt] = o.useState(!1), Oe = o.useRef(null), [Xe, We] = o.useState(!1), [Re, qe] = o.useState(null), [me, jt] = o.useState(""), [W, ft] = o.useState(""), [p, x] = o.useState({}), [nn, vt] = o.useState(!1), [Te, kt] = o.useState([]), [De, wt] = o.useState([]), [pe, Ke] = o.useState(""), [ze, yt] = o.useState([]), [_t, Nt] = o.useState([]), [Ct, St] = o.useState(""), Ve = o.useRef(null), r = Qt || z(i), be = E || M || he, an = !!i && c && (me !== (i.review_note || "") || W !== (i.transcription_credit || "") || JSON.stringify(A(p)) !== JSON.stringify(A(i.transcription_metadata || {}))), ie = be || an, He = u.slice(oe - 1, ce).map((t) => t.id), xe = !!u.length && u.every((t) => t.raw !== void 0), j = !E && !M ? i?.translation : null, Ee = fe.findIndex((t) => t.id === d), C = kn(u), $t = C === "vertical", Ie = _n(C, J), Me = $t ? Ie === "rtl" ? "ArrowRight" : "ArrowLeft" : "ArrowUp", Ye = $t ? Ie === "rtl" ? "ArrowLeft" : "ArrowRight" : "ArrowDown", Ue = Me === "ArrowRight" ? "→" : Me === "ArrowLeft" ? "←" : "↑", Pe = Ye === "ArrowRight" ? "→" : Ye === "ArrowLeft" ? "←" : "↓", Ge = new Map(dt.map((t) => [t.source.media_id, t]));
   i && Ge.set(i.source.media_id, i);
   const Qe = Array.from(Array.from(Ge.values()).reduce((t, n) => {
     const s = n.source.item_id, l = t.get(s) || {
@@ -79,10 +79,10 @@ function In() {
       started: 0,
       imageOnly: 0
     };
-    return Kt(n) ? l.imageOnly += 1 : l.started += 1, t.set(s, l), t;
+    return zt(n) ? l.imageOnly += 1 : l.started += 1, t.set(s, l), t;
   }, /* @__PURE__ */ new Map()).values()), Ae = B[0]?.item_id ?? i?.source.item_id ?? 0;
   function P(t, n = !1) {
-    Je.current = t.id, ye(t), H(t.lines), Y(!1), se([]), re([]), Be((h) => h.some((f) => f.id === t.id) ? h.map((f) => f.id === t.id ? t : f) : [...h, t]), ut(t.reading_direction || "auto"), Ce(null), Ne(!1), qe(null), We(!1), de(!1), Q(t.translation?.text || ""), Z(!1), te(!1), Le(null), n || (jt(t.review_note || ""), ft(t.transcription_credit || ""), x(t.transcription_metadata || {}), vt(Object.keys(t.transcription_metadata || {}).length === 0)), Se(t.translation_draft?.text ?? t.translation?.input ?? t.lines.map((h) => h.raw || "").join(""));
+    Je.current = t.id, ye(t), H(t.lines), Y(!1), se([]), re([]), Be((h) => h.some((f) => f.id === t.id) ? h.map((f) => f.id === t.id ? t : f) : [...h, t]), ut(t.reading_direction || "auto"), Ce(null), Ne(!1), qe(null), We(!1), de(!1), Q(t.translation?.text || ""), Z(!1), te(!1), $e(null), n || (jt(t.review_note || ""), ft(t.transcription_credit || ""), x(t.transcription_metadata || {}), vt(Object.keys(t.transcription_metadata || {}).length === 0)), Se(t.translation_draft?.text ?? t.translation?.input ?? t.lines.map((h) => h.raw || "").join(""));
     const s = t.translation_draft?.line_ids ?? t.translation?.line_ids, l = t.lines.flatMap((h, f) => !s || s.includes(h.id) ? [f + 1] : []);
     bt(l[0] || 1), xt(l.at(-1) || 1);
   }
@@ -96,14 +96,14 @@ function In() {
       ht(!1);
     }
   }
-  function $t() {
+  function Lt() {
     return !ie || window.confirm("保存していない変更があります。破棄してページを移動しますか。");
   }
   async function q(t = 1, n, s, l) {
-    r || t === 1 && !$t() || await k(async () => {
+    r || t === 1 && !Lt() || await k(async () => {
       const h = n ? `item_id=${encodeURIComponent(n)}` : `identifier=${encodeURIComponent(t === 1 ? m : g)}`, f = s ? `&media_id=${encodeURIComponent(s)}` : "", T = await ct(await fetch(`${D.dataset.pages}?${h}&page=${t}${f}`, { cache: "no-store" }));
-      if (Vt(T.pages), zt(T.title), Ht(T.page || t), Yt(T.total), b(T.identifier), F(T.identifier), t === 1 && (Je.current = null, ye(null), H([]), Y(!1), de(!1), $("source")), s) {
-        const Ft = T.pages.find((jn) => jn.media_id === Number(s));
+      if (Ht(T.pages), Vt(T.title), Yt(T.page || t), Gt(T.total), b(T.identifier), F(T.identifier), t === 1 && (Je.current = null, ye(null), H([]), Y(!1), de(!1), L("source")), s) {
+        const Ft = T.pages.find((fn) => fn.media_id === Number(s));
         if (!Ft) throw new Error("指定画像が見つかりません。画像ページ一覧から選び直してください。");
         const Bt = await (l ?? v("documents"));
         Be(Bt), await Ot(Ft, Bt, !0);
@@ -114,20 +114,20 @@ function In() {
     const l = n.find((f) => f.source.media_id === t.media_id);
     if (!c && !l) throw new Error("このページには保存済みの作業がありません。管理者が作業を作成してから修正できます。");
     const h = l ? await v(`documents/${l.id}`) : await v("documents", "POST", { media_id: t.media_id });
-    h.source.item_identifier = t.item_identifier, P(h), N(null), $(!c || s && h.lines.length > 0 && h.lines.every((f) => f.raw !== void 0) ? "transcription" : $n(h)), w(h.translation ? "result" : "input");
+    h.source.item_identifier = t.item_identifier, P(h), N(null), L(!c || s && h.lines.length > 0 && h.lines.every((f) => f.raw !== void 0) ? "transcription" : On(h)), w(h.translation ? "result" : "input");
   }
-  async function an(t) {
-    r || !$t() || await k(async () => {
+  async function sn(t) {
+    r || !Lt() || await k(async () => {
       await Ot(t, dt);
     });
   }
   o.useEffect(() => {
-    const t = _n(() => en(Xt()));
+    const t = Nn(() => tn(Xt()));
     return () => {
       t(), Oe.current?.abort();
     };
   }, []), o.useEffect(() => {
-    v("health").then(Qt).catch((n) => S(n.message));
+    v("health").then(Zt).catch((n) => S(n.message));
     const t = v("documents");
     t.then(Be).catch(() => {
     }), a.get("item_id") ? q(1, a.get("item_id"), a.get("media_id") || void 0, t) : a.get("identifier") && q(1, void 0, a.get("media_id") || void 0, t);
@@ -140,7 +140,7 @@ function In() {
         const h = await v(`documents/${t}`);
         if (n || Je.current !== t) return;
         if (ye(h), S(""), !z(h)) {
-          P(h), h.job?.status === "error" ? S(h.job.error || "処理に失敗しました。") : h.job?.operation === "recognize" ? $("transcription") : h.job?.operation === "translate" && ($("translation"), w("result"));
+          P(h), h.job?.status === "error" ? S(h.job.error || "処理に失敗しました。") : h.job?.operation === "recognize" ? L("transcription") : h.job?.operation === "translate" && (L("translation"), w("result"));
           return;
         }
       } catch (h) {
@@ -153,14 +153,14 @@ function In() {
     };
   }, [i?.id, i?.job?.id]), o.useEffect(() => {
     const t = (n) => {
-      (ie || $e) && (n.preventDefault(), n.returnValue = "");
+      (ie || Le) && (n.preventDefault(), n.returnValue = "");
     };
     return window.addEventListener("beforeunload", t), () => window.removeEventListener("beforeunload", t);
-  }, [ie, $e]), o.useEffect(() => {
+  }, [ie, Le]), o.useEffect(() => {
     kt([]), wt([]), Ke(""), yt([]), Nt([]), St("");
   }, [i?.id]);
   function K(t) {
-    r || d === "layout" && !c || d === "transcription" && !L || (se([...X.slice(-29), u]), re([]), H(On(t)), Y(!0), qe(null));
+    r || d === "layout" && !c || d === "transcription" && !$ || (se([...X.slice(-29), u]), re([]), H(Rn(t)), Y(!0), qe(null));
   }
   function Rt() {
     !X.length || r || (re([...G, u]), H(X[X.length - 1]), se(X.slice(0, -1)), Y(!0));
@@ -168,7 +168,7 @@ function In() {
   function Tt() {
     !G.length || r || (se([...X, u]), H(G[G.length - 1]), re(G.slice(0, -1)), Y(!0));
   }
-  function sn(t, n) {
+  function rn(t, n) {
     d === "layout" && K(u.map((s) => s.readingOrder === t ? { ...s, ...n, direction: Jt(n), raw: void 0, machineRaw: void 0 } : s));
   }
   function Ze(t) {
@@ -180,7 +180,7 @@ function In() {
     const s = [...u];
     [s[n], s[n + t]] = [s[n + t], s[n]], K(s), N(n + t + 1);
   }
-  function rn() {
+  function ln() {
     if (!i || !le) return;
     const t = {
       ...le,
@@ -192,9 +192,9 @@ function In() {
     };
     K([...u, t]), N(t.readingOrder), Ne(!1), Ce(null);
   }
-  function ln(t) {
+  function on(t) {
     if (!c || d !== "layout" || t === J || u.some((s) => s.raw !== void 0) && !window.confirm("読み方向を変えると文字認識結果を解除します。保存済みの版は履歴に残ります。続けますか。")) return;
-    const n = wn(u, C, t).map((s) => ({ ...s, raw: void 0, machineRaw: void 0 }));
+    const n = yn(u, C, t).map((s) => ({ ...s, raw: void 0, machineRaw: void 0 }));
     ut(t), K(n), N(null);
   }
   o.useEffect(() => {
@@ -258,20 +258,20 @@ function In() {
         Se(i?.translation_draft?.text ?? i?.translation?.input ?? u.map((n) => n.raw || "").join("")), de(!1), Q(i?.translation?.text || ""), Z(!1), te(!1);
       }
       E ? await k(async () => {
-        await ge(), $(t), t === "translation" && w("input");
-      }) : ($(t), t === "translation" && w("input")), Ne(!1), Ce(null);
+        await ge(), L(t), t === "translation" && w("input");
+      }) : (L(t), t === "translation" && w("input")), Ne(!1), Ce(null);
     }
   }
   async function tt(t) {
     if (!i || r || !c) return;
     if (t === "translate" && ne.provider !== "local") {
-      if (!Cn(O)) return;
+      if (!Sn(O)) return;
       await k(async () => {
         const s = await je(!0), l = new AbortController();
         Oe.current = l, gt(!0), w("result");
         try {
-          const h = await Sn(s.translation_draft.text, l.signal);
-          Le({ ...h, line_ids: s.translation_draft.line_ids }), Q(h.text), Z(!0), te(!0);
+          const h = await $n(s.translation_draft.text, l.signal);
+          $e({ ...h, line_ids: s.translation_draft.line_ids }), Q(h.text), Z(!0), te(!0);
         } finally {
           Oe.current = null, gt(!1);
         }
@@ -299,10 +299,10 @@ function In() {
     wt(s), Ke(s.flatMap((l) => n[l].lines).join(`
 `));
   }
-  function on(t, n) {
+  function cn(t, n) {
     Et(n ? [...De, t] : De.filter((s) => s !== t));
   }
-  async function cn(t) {
+  async function dn(t) {
     if (t.size <= 0 || t.size > 1e7) {
       S("取込ファイルは10 MB以内にしてください。");
       return;
@@ -321,15 +321,15 @@ function In() {
         }));
         n = f.sections, s = f.legend || [], l = f.notation || [], f.metadata && Object.keys(f.metadata).length && x((T) => ({ ...f.metadata, ...A(T) }));
       } else if (t.name.toLowerCase().endsWith(".txt") || t.type.startsWith("text/"))
-        n = Dn(await t.text());
+        n = En(await t.text());
       else
         throw new Error("Word（.docx）またはテキスト（.txt）ファイルを選択してください。");
       if (!n.length) throw new Error("取込可能な翻刻本文が見つかりません。");
       kt(n), yt(s), Nt(l), St(`${t.name} · ${n.length}ページ候補`), Et([0], n);
     });
   }
-  async function dn() {
-    if (!i || r || !L) return;
+  async function un() {
+    if (!i || r || !$) return;
     const t = ve(pe);
     if (t.length !== u.length) {
       S(`取込テキストは${t.length}行、画像のレイアウトは${u.length}行です。改行を調整して行数を一致させてください。`);
@@ -341,22 +341,22 @@ function In() {
     }
     u.some((n) => n.raw?.trim()) && !window.confirm("現在の翻刻を取込テキストで置き換えます。保存済みの版は履歴に残ります。続けますか。") || (d === "layout" ? await k(async () => {
       const n = await ge();
-      se([]), re([]), H(n.lines.map((s, l) => ({ ...s, raw: t[l] }))), Y(!0), $("transcription"), N(null);
+      se([]), re([]), H(n.lines.map((s, l) => ({ ...s, raw: t[l] }))), Y(!0), L("transcription"), N(null);
     }) : K(u.map((n, s) => ({ ...n, raw: t[s] }))));
   }
-  async function un() {
+  async function hn() {
     !i?.translation || r || !c || window.confirm("この現代語訳を削除します。翻訳用本文と過去の履歴は残ります。よろしいですか。") && await k(async () => {
       const t = await v(`documents/${i.id}/translation`, "DELETE", { base_revision: i.revision });
       P(t, !0), w("input");
     });
   }
   function it() {
-    !c || r || (Le(null), Q(i?.translation?.text || ""), Z(!1), te(!0), w("result"));
+    !c || r || ($e(null), Q(i?.translation?.text || ""), Z(!1), te(!0), w("result"));
   }
-  function hn() {
-    Le(null), Q(i?.translation?.text || ""), Z(!1), te(!1), i?.translation || w("input");
+  function mn() {
+    $e(null), Q(i?.translation?.text || ""), Z(!1), te(!1), i?.translation || w("input");
   }
-  async function mn() {
+  async function pn() {
     if (!(!i || !c || r || !ue.trim())) {
       if (!he && i.translation) {
         te(!1);
@@ -367,13 +367,13 @@ function In() {
       });
     }
   }
-  async function pn() {
+  async function bn() {
     i && await k(async () => {
       const t = await v(`documents/${i.id}/history`);
       ot(`${i.id}-record.json`, JSON.stringify({ document: i, history: t }, null, 2), "application/json");
     });
   }
-  async function bn() {
+  async function xn() {
     if (Xe) {
       We(!1);
       return;
@@ -382,7 +382,7 @@ function In() {
   }
   async function It() {
     !i || r || await k(async () => {
-      await je(), $("publication");
+      await je(), L("publication");
     });
   }
   async function Fe(t) {
@@ -394,11 +394,11 @@ function In() {
       metadata: A(p)
     })));
   }
-  const Mt = u.find((t) => t.readingOrder === _), Ut = !B.length || m !== g, R = i?.publication_state || "draft", Pt = Object.keys(A(p)).length, xn = d === "source" ? c ? Ut ? "資料を開く" : "一覧からページを選んでください" : B.length ? "左から画像ページを選んでください" : "上から対象資料を選んでください" : d === "layout" ? c ? u.length ? "調整を確定して文字認識" : "レイアウトを認識" : "レイアウトは閲覧のみ" : d === "transcription" ? E ? c ? "翻刻の修正を保存して次へ" : "翻刻の修正を保存" : c ? "翻刻を確定して訳文の準備へ" : "翻刻は保存されています" : d === "translation" ? U === "result" ? ee ? y ? "生成した現代語訳を保存" : "入力した現代語訳を保存" : j ? "確認・公開へ" : "現代語訳を入力" : c ? ne.provider === "local" ? "この本文を現代語訳" : `${lt[ne.provider]}でこの本文を現代語訳` : "現代語訳は実験機能です" : R === "draft" ? "確認済みにする" : R === "reviewed" ? "公開する" : "公開中", At = r || (d === "source" ? !m.trim() || !Ut : !i || (d === "layout" ? !c || !I?.ocr_ready : d === "transcription" ? !L || !xe || !u.some((t) => t.raw?.trim()) || !c && !E : d === "translation" ? U === "result" ? ee ? !c || !ue.trim() : !j : !c || !O.trim() || (ne.provider === "local" ? !I?.llm_ready : !ne.hasKey || !ne.model) : !c || !xe || !W.trim() || R === "published" || be));
-  function gn() {
+  const Mt = u.find((t) => t.readingOrder === _), Ut = !B.length || m !== g, R = i?.publication_state || "draft", Pt = Object.keys(A(p)).length, gn = d === "source" ? c ? Ut ? "資料を開く" : "一覧からページを選んでください" : B.length ? "左から画像ページを選んでください" : "上から対象資料を選んでください" : d === "layout" ? c ? u.length ? "調整を確定して文字認識" : "レイアウトを認識" : "レイアウトは閲覧のみ" : d === "transcription" ? E ? c ? "翻刻の修正を保存して次へ" : "翻刻の修正を保存" : c ? "翻刻を確定して訳文の準備へ" : "翻刻は保存されています" : d === "translation" ? U === "result" ? ee ? y ? "生成した現代語訳を保存" : "入力した現代語訳を保存" : j ? "確認・公開へ" : "現代語訳を入力" : c ? ne.provider === "local" ? "この本文を現代語訳" : `${lt[ne.provider]}でこの本文を現代語訳` : "現代語訳は実験機能です" : R === "draft" ? "確認済みにする" : R === "reviewed" ? "公開する" : "公開中", At = r || (d === "source" ? !m.trim() || !Ut : !i || (d === "layout" ? !c || !I?.ocr_ready : d === "transcription" ? !$ || !xe || !u.some((t) => t.raw?.trim()) || !c && !E : d === "translation" ? U === "result" ? ee ? !c || !ue.trim() : !j : !c || !O.trim() || (ne.provider === "local" ? !I?.llm_ready : !ne.hasKey || !ne.model) : !c || !xe || !W.trim() || R === "published" || be));
+  function jn() {
     d === "source" ? q() : d === "layout" ? tt(u.length ? "recognize" : "layout") : d === "transcription" ? k(async () => {
-      await ge(), c && ($("translation"), w("input"));
-    }) : d === "translation" ? U === "result" && ee ? mn() : U === "result" && j ? It() : tt("translate") : R === "draft" ? Fe("reviewed") : R === "reviewed" && Fe("published");
+      await ge(), c && (L("translation"), w("input"));
+    }) : d === "translation" ? U === "result" && ee ? pn() : U === "result" && j ? It() : tt("translate") : R === "draft" ? Fe("reviewed") : R === "reviewed" && Fe("published");
   }
   return /* @__PURE__ */ e.jsxs("section", { className: "kobun-app", "aria-label": "古典籍の実験ワークスペース", children: [
     /* @__PURE__ */ e.jsxs("div", { className: "kobun-heading", children: [
@@ -417,15 +417,15 @@ function In() {
             " — ",
             t.identifier || "識別子なし",
             "（",
-            Rn(t),
+            Tn(t),
             "）"
           ] }, t.id))
         ] })
       ] }),
       /* @__PURE__ */ e.jsxs("div", { className: "kobun-utilities", children: [
-        /* @__PURE__ */ e.jsx("span", { className: "kobun-muted", children: c ? "管理者 · 全工程を操作可能" : L ? `翻刻修正者 · ${Ln === "all" ? "閲覧可能な全資料" : "自分が所有する資料"}のみ` : "閲覧のみ" }),
+        /* @__PURE__ */ e.jsx("span", { className: "kobun-muted", children: c ? "管理者 · 全工程を操作可能" : $ ? `翻刻修正者 · ${Ln === "all" ? "閲覧可能な全資料" : "自分が所有する資料"}のみ` : "閲覧のみ" }),
         /* @__PURE__ */ e.jsx("span", { className: "kobun-muted", children: I ? `OCR ${I.ocr_ready ? "準備済み" : "未準備"} · 現代語訳 ${I.llm_ready ? "準備済み" : "未準備"}${I.llm_model ? ` · ${I.llm_model}` : ""}` : "接続を確認中" }),
-        i && /* @__PURE__ */ e.jsx("span", { className: `kobun-publication is-${i.publication_state || "draft"}`, children: Wt[i.publication_state || "draft"] })
+        i && /* @__PURE__ */ e.jsx("span", { className: `kobun-publication is-${i.publication_state || "draft"}`, children: qt[i.publication_state || "draft"] })
       ] })
     ] }),
     /* @__PURE__ */ e.jsx("ol", { className: "kobun-steps", "aria-label": "作業の手順", children: fe.map((t, n) => /* @__PURE__ */ e.jsx("li", { children: /* @__PURE__ */ e.jsxs("button", { "aria-current": d === t.id ? "step" : void 0, disabled: r || n === 1 && !i || n > 1 && !xe, onClick: () => Dt(t.id), children: [
@@ -440,7 +440,7 @@ function In() {
         "aria-controls": "kobun-work-history",
         disabled: !i || r,
         onClick: () => {
-          bn();
+          xn();
         },
         children: "作業履歴"
       }
@@ -451,7 +451,7 @@ function In() {
     ] }),
     Xe && i && /* @__PURE__ */ e.jsxs("div", { className: "kobun-record", id: "kobun-work-history", children: [
       /* @__PURE__ */ e.jsx("h3", { children: "作業履歴" }),
-      /* @__PURE__ */ e.jsx("div", { className: "kobun-tools", children: /* @__PURE__ */ e.jsx("button", { disabled: r || ie, onClick: pn, children: "記録を保存 (.json)" }) }),
+      /* @__PURE__ */ e.jsx("div", { className: "kobun-tools", children: /* @__PURE__ */ e.jsx("button", { disabled: r || ie, onClick: bn, children: "記録を保存 (.json)" }) }),
       Re === null ? /* @__PURE__ */ e.jsx("p", { className: "kobun-muted", children: "履歴を読み込んでいます…" }) : Re.length ? /* @__PURE__ */ e.jsx("ol", { id: "kobun-history-list", children: Re.map((t) => /* @__PURE__ */ e.jsxs("li", { children: [
         "版 ",
         t.document.revision,
@@ -493,14 +493,14 @@ function In() {
         ] }),
         !B.length && /* @__PURE__ */ e.jsx("p", { className: "kobun-muted", children: "対象資料を選ぶと、その資料の画像だけがここに並びます。" }),
         B.map((t) => {
-          const n = Ge.get(t.media_id), s = Tn(n);
+          const n = Ge.get(t.media_id), s = Dn(n);
           return /* @__PURE__ */ e.jsxs(
             "button",
             {
               className: i?.source.media_id === t.media_id ? "is-selected" : "",
               disabled: r || !c && !n,
               title: !c && !n ? "管理者がまだ作業を作成していない画像です" : void 0,
-              onClick: () => an(t),
+              onClick: () => sn(t),
               children: [
                 /* @__PURE__ */ e.jsx("b", { children: t.position }),
                 /* @__PURE__ */ e.jsx("span", { children: /* @__PURE__ */ e.jsx("strong", { children: t.title }) }),
@@ -520,7 +520,7 @@ function In() {
       /* @__PURE__ */ e.jsxs("div", { className: "kobun-editor", children: [
         /* @__PURE__ */ e.jsxs("div", { className: "kobun-tools kobun-image-tools", children: [
           /* @__PURE__ */ e.jsxs("label", { children: [
-            /* @__PURE__ */ e.jsx("input", { type: "checkbox", checked: pt, onChange: (t) => Zt(t.target.checked) }),
+            /* @__PURE__ */ e.jsx("input", { type: "checkbox", checked: pt, onChange: (t) => en(t.target.checked) }),
             "行の枠を表示"
           ] }),
           d === "layout" && /* @__PURE__ */ e.jsxs("label", { className: "kobun-reading-direction", children: [
@@ -531,7 +531,7 @@ function In() {
                 "aria-label": "読み方向",
                 value: J,
                 disabled: !i || r || !c,
-                onChange: (t) => ln(t.target.value),
+                onChange: (t) => on(t.target.value),
                 children: [
                   /* @__PURE__ */ e.jsx("option", { value: "auto", children: "自動（縦: 右→左／横: 左→右）" }),
                   /* @__PURE__ */ e.jsx("option", { value: "ltr", children: "左から右" }),
@@ -544,14 +544,14 @@ function In() {
             /* @__PURE__ */ e.jsx("button", { disabled: !i || r, "aria-pressed": _e, onClick: () => {
               Ne(!_e), N(null);
             }, children: "枠を描く" }),
-            _e && /* @__PURE__ */ e.jsx("button", { disabled: !le || r, onClick: rn, children: "描いた範囲を追加" })
+            _e && /* @__PURE__ */ e.jsx("button", { disabled: !le || r, onClick: ln, children: "描いた範囲を追加" })
           ] })
         ] }),
         /* @__PURE__ */ e.jsx("div", { className: "kobun-viewer viewer-wrap", children: i ? /* @__PURE__ */ e.jsx(
-          kn,
+          wn,
           {
             ref: Ve,
-            dataUrl: qt(`documents/${i.id}/image`),
+            dataUrl: Kt(`documents/${i.id}/image`),
             lines: u,
             regions: i.regions,
             showOverlays: pt,
@@ -559,7 +559,7 @@ function In() {
             editable: d === "layout" && c && !r,
             onSelectLine: r ? () => {
             } : N,
-            onUpdateLine: sn,
+            onUpdateLine: rn,
             onDeleteLine: Ze,
             regionMode: !r && d === "layout" && _e,
             selectedRegion: le,
@@ -569,7 +569,7 @@ function In() {
           /* @__PURE__ */ e.jsx("b", { children: B.length ? "画像ページを選択してください" : "資料の画像を見ながら作業します" }),
           /* @__PURE__ */ e.jsx("p", { children: B.length ? "左の一覧から、作業する画像を開きます。" : c ? "資料の識別子を入力するか、上の対象資料から選んでください。" : "上の対象資料から選んでください。" })
         ] }) }),
-        (d === "layout" && c || d === "transcription" && L) && /* @__PURE__ */ e.jsxs("div", { className: "kobun-tools kobun-image-tools", children: [
+        (d === "layout" && c || d === "transcription" && $) && /* @__PURE__ */ e.jsxs("div", { className: "kobun-tools kobun-image-tools", children: [
           /* @__PURE__ */ e.jsx("button", { disabled: !X.length || r, onClick: Rt, children: "元に戻す" }),
           /* @__PURE__ */ e.jsx("button", { disabled: !G.length || r, onClick: Tt, children: "やり直す" }),
           d === "layout" && /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
@@ -608,7 +608,7 @@ function In() {
           /* @__PURE__ */ e.jsx("p", { children: "次の操作は、画面下の緑色のボタンに表示されます。" }),
           /* @__PURE__ */ e.jsx("p", { className: "kobun-muted", children: "保存済みのページは、前回の作業から再開できます。" })
         ] }),
-        (d === "layout" || d === "transcription") && !!u.length && L && /* @__PURE__ */ e.jsxs("div", { className: "kobun-transcription-actions", children: [
+        (d === "layout" || d === "transcription") && !!u.length && $ && /* @__PURE__ */ e.jsxs("div", { className: "kobun-transcription-actions", children: [
           /* @__PURE__ */ e.jsxs("details", { className: "kobun-import", children: [
             /* @__PURE__ */ e.jsx("summary", { children: "翻刻済みテキストを取り込む" }),
             /* @__PURE__ */ e.jsx("p", { className: "kobun-muted", children: "Wordの丁付ごとの本文、または1行を画像の1行に対応させたテキストを取り込めます。複数の丁付は文書内の順につないで反映します。" }),
@@ -622,7 +622,7 @@ function In() {
                   disabled: r,
                   onChange: (t) => {
                     const n = t.currentTarget.files?.[0];
-                    t.currentTarget.value = "", n && cn(n);
+                    t.currentTarget.value = "", n && dn(n);
                   }
                 }
               )
@@ -637,7 +637,7 @@ function In() {
                     type: "checkbox",
                     checked: De.includes(n),
                     disabled: r,
-                    onChange: (s) => on(n, s.target.checked)
+                    onChange: (s) => cn(n, s.target.checked)
                   }
                 ),
                 /* @__PURE__ */ e.jsx("span", { children: t.label }),
@@ -688,7 +688,7 @@ function In() {
                 className: "kobun-primary",
                 disabled: r || ve(pe).length !== u.length,
                 onClick: () => {
-                  dn();
+                  un();
                 },
                 children: "選択したページを取り込む"
               }
@@ -730,9 +730,9 @@ function In() {
           /* @__PURE__ */ e.jsx("h3", { children: "画像と翻刻を照合" }),
           /* @__PURE__ */ e.jsxs("p", { className: "kobun-muted", children: [
             "番号を押すと該当する行へ移動します。",
-            L ? "保存済みの翻刻も修正できます。" : "このアカウントは閲覧のみです。"
+            $ ? "保存済みの翻刻も修正できます。" : "このアカウントは閲覧のみです。"
           ] }),
-          L && i?.translation && /* @__PURE__ */ e.jsx("p", { className: "kobun-notice", children: "翻刻を修正すると、現在の翻訳用本文と現代語訳は履歴に残したうえで解除されます。" }),
+          $ && i?.translation && /* @__PURE__ */ e.jsx("p", { className: "kobun-notice", children: "翻刻を修正すると、現在の翻訳用本文と現代語訳は履歴に残したうえで解除されます。" }),
           !!u.length && /* @__PURE__ */ e.jsxs("p", { className: "kobun-direction", "aria-live": "polite", children: [
             at(C),
             " · ",
@@ -742,11 +742,11 @@ function In() {
             /* @__PURE__ */ e.jsx("button", { onClick: () => {
               N(t.readingOrder), Ve.current?.scrollToLine(t.readingOrder);
             }, children: t.readingOrder }),
-            /* @__PURE__ */ e.jsx("textarea", { className: `is-${rt(t)}`, "aria-label": `行 ${t.readingOrder} の翻刻`, value: t.raw ?? "", disabled: r || !L, onChange: (n) => K(u.map((s) => s.id === t.id ? { ...s, raw: n.target.value } : s)) })
+            /* @__PURE__ */ e.jsx("textarea", { className: `is-${rt(t)}`, "aria-label": `行 ${t.readingOrder} の翻刻`, value: t.raw ?? "", disabled: r || !$, onChange: (n) => K(u.map((s) => s.id === t.id ? { ...s, raw: n.target.value } : s)) })
           ] }, t.id)) })
         ] }),
         d === "translation" && /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
-          c && /* @__PURE__ */ e.jsx(En, {}),
+          c && /* @__PURE__ */ e.jsx(In, {}),
           /* @__PURE__ */ e.jsxs("div", { className: "kobun-tabs", role: "tablist", "aria-label": "翻訳の表示", children: [
             /* @__PURE__ */ e.jsx("button", { id: "kobun-input-tab", role: "tab", "aria-selected": U === "input", "aria-controls": "kobun-input-panel", onClick: () => w("input"), children: "翻訳する本文" }),
             /* @__PURE__ */ e.jsx(
@@ -790,7 +790,7 @@ function In() {
               /* @__PURE__ */ e.jsx("button", { className: "kobun-link", disabled: r || !c, onClick: () => nt(oe, ce), children: "選択した翻刻から作り直す" }),
               c && /* @__PURE__ */ e.jsx("button", { className: "kobun-link", disabled: r, onClick: it, children: j ? "保存済みの現代語訳を修正" : "現代語訳を手入力" })
             ] })
-          ] }) : /* @__PURE__ */ e.jsx("div", { id: "kobun-result-panel", role: "tabpanel", "aria-labelledby": "kobun-result-tab", children: $e ? /* @__PURE__ */ e.jsxs("div", { role: "status", children: [
+          ] }) : /* @__PURE__ */ e.jsx("div", { id: "kobun-result-panel", role: "tabpanel", "aria-labelledby": "kobun-result-tab", children: Le ? /* @__PURE__ */ e.jsxs("div", { role: "status", children: [
             /* @__PURE__ */ e.jsx("p", { children: "商用LLMで訳文を生成しています…" }),
             /* @__PURE__ */ e.jsx("button", { onClick: () => Oe.current?.abort(), children: "生成を中止" })
           ] }) : z(i) ? /* @__PURE__ */ e.jsx("p", { role: "status", children: "訳文を生成しています…" }) : ee ? /* @__PURE__ */ e.jsxs("div", { className: "kobun-manual-translation", children: [
@@ -819,7 +819,7 @@ function In() {
               "文字 · ",
               y ? "商用LLMの訳として、モデル・取込者・版履歴を記録します。" : "管理者による入力として、入力者と版履歴を記録します。"
             ] }),
-            /* @__PURE__ */ e.jsx("div", { className: "kobun-result-actions", children: /* @__PURE__ */ e.jsx("button", { disabled: r, onClick: hn, children: "入力をキャンセル" }) })
+            /* @__PURE__ */ e.jsx("div", { className: "kobun-result-actions", children: /* @__PURE__ */ e.jsx("button", { disabled: r, onClick: mn, children: "入力をキャンセル" }) })
           ] }) : j ? /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
             /* @__PURE__ */ e.jsx("p", { className: "kobun-notice", children: j.method === "manual" ? "管理者が入力した訳文です。" : "機械が生成した訳です。原文と照合して確認してください。" }),
             j.review_warnings?.map((t) => /* @__PURE__ */ e.jsx("p", { className: "kobun-notice", children: t }, t)),
@@ -853,7 +853,7 @@ function In() {
               /* @__PURE__ */ e.jsx("button", { className: "kobun-link", disabled: r, onClick: () => ot(`${i.id}-translation.txt`, j.text), children: "訳文をダウンロード" }),
               c && /* @__PURE__ */ e.jsx("button", { className: "kobun-link", disabled: r, onClick: it, children: "この現代語訳を修正" }),
               c && /* @__PURE__ */ e.jsx("button", { className: "kobun-danger", disabled: r, onClick: () => {
-                un();
+                hn();
               }, children: "この現代語訳を削除" })
             ] })
           ] }) : /* @__PURE__ */ e.jsx("p", { children: "翻訳する本文を確認してください。" }) })
@@ -861,7 +861,7 @@ function In() {
         d === "publication" && i && /* @__PURE__ */ e.jsxs("section", { className: "kobun-publication-panel", children: [
           /* @__PURE__ */ e.jsxs("div", { className: "kobun-publication-summary", children: [
             /* @__PURE__ */ e.jsx("h3", { children: "公開状態" }),
-            /* @__PURE__ */ e.jsx("p", { children: /* @__PURE__ */ e.jsx("span", { className: `kobun-publication is-${R}`, children: Wt[R] }) }),
+            /* @__PURE__ */ e.jsx("p", { children: /* @__PURE__ */ e.jsx("span", { className: `kobun-publication is-${R}`, children: qt[R] }) }),
             /* @__PURE__ */ e.jsxs("dl", { children: [
               /* @__PURE__ */ e.jsx("dt", { children: "翻刻" }),
               /* @__PURE__ */ e.jsx("dd", { children: xe ? `${u.length}行` : "未完成" }),
@@ -893,7 +893,7 @@ function In() {
             "details",
             {
               className: "kobun-attribution-disclosure",
-              open: tn,
+              open: nn,
               onToggle: (t) => vt(t.currentTarget.open),
               children: [
                 /* @__PURE__ */ e.jsxs("summary", { children: [
@@ -1163,18 +1163,18 @@ function In() {
       ] })
     ] }),
     /* @__PURE__ */ e.jsxs("div", { className: "kobun-actionbar", children: [
-      /* @__PURE__ */ e.jsx("div", { className: "kobun-action-status", role: "status", children: $e ? /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
+      /* @__PURE__ */ e.jsx("div", { className: "kobun-action-status", role: "status", children: Le ? /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
         /* @__PURE__ */ e.jsx("span", { className: "kobun-spinner" }),
         "商用LLMで現代語訳を生成中"
       ] }) : z(i) ? /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
         /* @__PURE__ */ e.jsx("span", { className: "kobun-spinner" }),
         ke[i.job.operation],
         " · ",
-        i.job.status === "queued" ? `処理待ち（前に${i.job.jobs_ahead || 0}件）` : ke[i.job.status]
+        i.job.status === "queued" ? `処理待ち（前に${i.job.jobs_ahead || 0}件）` : `${ke[i.job.status]}${Wt(i.job.progress) ? `（${Wt(i.job.progress)}）` : ""}`
       ] }) : ie ? "未保存の変更があります" : i ? "変更は保存されています" : "資料を開いて開始" }),
       /* @__PURE__ */ e.jsxs("div", { className: "kobun-tools", children: [
         Ee > 0 && /* @__PURE__ */ e.jsx("button", { disabled: r, onClick: () => Dt(fe[Ee - 1].id), children: "戻る" }),
-        i && /* @__PURE__ */ e.jsx("button", { disabled: r || !ie || E && d === "transcription" && !L || E && d !== "transcription" && !c || M && !c || M && !O.trim(), onClick: () => k(async () => {
+        i && /* @__PURE__ */ e.jsx("button", { disabled: r || !ie || E && d === "transcription" && !$ || E && d !== "transcription" && !c || M && !c || M && !O.trim(), onClick: () => k(async () => {
           await je();
         }), children: d === "publication" ? "入力内容を保存" : "途中保存" }),
         d === "translation" && c && !ee && !(U === "result" && j) && /* @__PURE__ */ e.jsx(
@@ -1193,7 +1193,7 @@ function In() {
         d === "publication" && R === "published" && /* @__PURE__ */ e.jsx("button", { disabled: r || be, onClick: () => {
           Fe("reviewed");
         }, children: "公開を取り下げる" }),
-        /* @__PURE__ */ e.jsx("button", { className: "kobun-primary", disabled: At, onClick: gn, children: xn })
+        /* @__PURE__ */ e.jsx("button", { className: "kobun-primary", disabled: At, onClick: jn, children: gn })
       ] })
     ] }),
     /* @__PURE__ */ e.jsxs("div", { className: "kobun-credit", children: [
@@ -1205,4 +1205,4 @@ function In() {
     ] })
   ] });
 }
-fn.createRoot(D).render(/* @__PURE__ */ e.jsx(In, {}));
+vn.createRoot(D).render(/* @__PURE__ */ e.jsx(Mn, {}));

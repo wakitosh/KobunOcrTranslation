@@ -19,6 +19,7 @@ import uuid
 from cache_storage import CacheStorage
 from cache_policy import CACHE_WORKFLOWS, VERSION
 from execution_policy import load_policy, validate_policy as validate_execution_policy, llm_parallel
+import translation_progress
 
 
 class Problem(Exception):
@@ -130,6 +131,11 @@ class Store(CacheStorage):
         self.pending = 0
         self.maintenance = False
         self.runner = runner or self.run_engine
+        self._speed_file = self.root/'translation-speed.json'
+        try:
+            self.speed_samples = [s for s in json.loads(self._speed_file.read_text()) if isinstance(s, dict)][-translation_progress.SAMPLES:]
+        except (OSError, ValueError, TypeError):
+            self.speed_samples = []
         self._init_cache()
         # Interrupted work is visible and can be retried; never silently restarted.
         for file in self._document_files():
@@ -155,6 +161,12 @@ class Store(CacheStorage):
             job = doc.get('job', {})
             job.pop('queue_position', None)
             job.pop('jobs_ahead', None)
+            job.pop('progress', None)
+            if job.get('status') == 'running' and job.get('operation') == 'translate' and job.get('id'):
+                progress = translation_progress.job_progress(
+                    self.directory(ident)/'runs'/job['id']/'progress.json', job.get('started_at'))
+                if progress:
+                    job['progress'] = progress
             if job.get('status') == 'queued':
                 index = next((i for i, (_, queued) in enumerate(self._waiting) if queued['id'] == job['id']), None)
                 job['queue_position'] = index + 1 if index is not None else 0
@@ -730,6 +742,7 @@ class Store(CacheStorage):
                     "reading_direction": doc.get('reading_direction', 'auto')}
                 if job['operation'] == 'translate':
                     payload['input_text'] = job['input_text']
+                    payload['speed_profile'] = translation_progress.profile_from_samples(self.speed_samples)
             if job['operation'] == 'ocr':
                 stages = {}
                 for operation in ('layout', 'recognize'):
@@ -773,6 +786,7 @@ class Store(CacheStorage):
                     if doc.get('workflow') == 'assist':
                         self._scrub_translation(doc, event=None, keep_run=job['id'])
                     doc["translation"] = result["translation"]
+                    self._record_speed(result['metrics'])
                     if doc.get('workflow') in CACHE_WORKFLOWS:
                         doc.update(translation_generated_at=time.time(), translation_fingerprint=self._fingerprints.translation())
                 metrics = {**result["metrics"], "queue_ms": (job["started_at"]-job["accepted_at"])*1000,
@@ -808,6 +822,15 @@ class Store(CacheStorage):
                 self._dispatch()
                 self._idle.notify_all()
                 self.cleanup_cache()
+
+    def _record_speed(self, metrics):
+        sample = translation_progress.sample_from_metrics(metrics, metrics.get('source_chars') or 0)
+        if sample:
+            self.speed_samples = [*self.speed_samples, sample][-translation_progress.SAMPLES:]
+            try:
+                atomic_json(self._speed_file, self.speed_samples)
+            except OSError:
+                pass
 
     def close(self):
         with self._idle:

@@ -955,3 +955,34 @@ test('a commercial provider receives running text and transcriber notes instead 
   expect(sent).toContain('・「こうあん」の左傍（横書きでは下）：（弘安）');
   expect(sent).toContain('・頭注：後宇多');
 });
+
+test('a running local translation shows the remaining time until it completes', async ({ page }) => {
+  const data = privateData();
+  await publicFixture(page, true, undefined, data, true);
+  let polls = 0;
+  await page.route(`${origin}/reading/run`, route => route.fulfill({ json: { ...data, translation_request_id: personalId,
+    job: { operation: 'translate', status: 'running', progress: { phase: 'prompt', eta_seconds: 92 } } } }));
+  await page.route(`${origin}/reading/status?**`, route => {
+    polls++;
+    const job = polls === 1 ? { operation: 'translate', status: 'running', progress: { phase: 'generating', eta_seconds: 31 } }
+      : polls === 2 ? { operation: 'translate', status: 'running', progress: { phase: 'generating', eta_seconds: 3 } }
+        : { operation: 'translate', status: 'completed' };
+    return route.fulfill({ json: { ...data, translation_request_id: personalId, job,
+      ...(job.status === 'completed' ? { translation: { text: translated, model: 'local-private' } } : {}) } });
+  });
+  await page.getByRole('button', { name: '自分用の現代語訳を作る', exact: true }).click();
+  const progress = page.locator('.kobun-reading__progress');
+  await expect(progress).toContainText('現代語訳を作っています（残り約2分）');
+  await expect(progress).toContainText('（残り約30秒）');
+  await expect(progress).toContainText('（まもなく完了）');
+  await expect(page.locator('.kobun-reading__translation')).toHaveText(translated);
+  await expect(progress).toBeHidden();
+});
+
+test('remaining-time text is coarse and absent without an estimate', async ({ page }) => {
+  await serveAssets(page, '<!doctype html><meta charset="utf-8"><title>fixture</title>');
+  await page.goto(origin);
+  expect(await client(page, `return [null, {}, { eta_seconds: null }, { eta_seconds: 2 }, { eta_seconds: 31 }, { eta_seconds: 59 }, { eta_seconds: 61 }, { eta_seconds: 150 }]
+    .map(progress => api.remainingTimeText(progress));`))
+    .toEqual([null, null, null, 'まもなく完了', '残り約30秒', '残り約1分', '残り約1分', '残り約3分']);
+});

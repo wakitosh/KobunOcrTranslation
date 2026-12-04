@@ -1,6 +1,6 @@
 // Relative module imports do not inherit Omeka's version query from reading.js.
 const assetVersion = new URL(import.meta.url).search;
-const [{ mountReadingWindow }, { llmState, subscribeLlm, mountLlmSettings, providerNames, confirmCommercial, translateCommercial, visitorLlmPolicy, publicReadingError }] =
+const [{ mountReadingWindow }, { llmState, subscribeLlm, mountLlmSettings, providerNames, confirmCommercial, translateCommercial, visitorLlmPolicy, publicReadingError, remainingTimeText }] =
   await Promise.all([import(`./reading-window.js${assetVersion}`), import(`./dist/llm.js${assetVersion}`)]);
 
 (() => {
@@ -417,8 +417,9 @@ const [{ mountReadingWindow }, { llmState, subscribeLlm, mountLlmSettings, provi
       if (active) {
         const queued = data.job.status === 'queued';
         const ahead = Math.max(0, Number(data.job.jobs_ahead || 0));
+        const remaining = queued ? null : remainingTimeText(data.job.progress);
         message.textContent = queued ? (ahead ? `処理待ち（前に${ahead}件）` : '処理の開始を待っています…')
-          : `${labels[data.job.phase || data.job.operation] || '処理しています'}…`;
+          : `${labels[data.job.phase || data.job.operation] || '処理しています'}${remaining ? `（${remaining}）` : ''}…`;
         setState(queued ? '処理待ち' : '処理中');
         setProgress(message.textContent);
         if (data.job.operation === 'translate' && translationEnabled) {

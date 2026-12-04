@@ -381,6 +381,12 @@ class ReadingController extends AbstractActionController
                 'error' => (string) ($jobDoc['job']['error'] ?? ''),
                 'phase' => (string) ($jobDoc['job']['phase'] ?? ''),
                 'jobs_ahead' => (int) ($jobDoc['job']['jobs_ahead'] ?? 0),
+                // Remaining-time estimate of a running local translation, when the worker has one.
+                'progress' => is_array($jobDoc['job']['progress'] ?? null)
+                    && is_numeric($jobDoc['job']['progress']['eta_seconds'] ?? null) ? [
+                    'phase' => (string) ($jobDoc['job']['progress']['phase'] ?? ''),
+                    'eta_seconds' => max(0, (int) $jobDoc['job']['progress']['eta_seconds']),
+                ] : null,
             ] : null,
             'lines' => $lines,
             'writing_direction' => $writingDirection,

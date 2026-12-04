@@ -2,6 +2,7 @@
 export { publicReadingError } from './reading-errors';
 import { modelInput } from './translation-input';
 export { modelInput, splitAnnotations, inputPreparationRevision } from './translation-input';
+export { remainingTimeText } from './progress';
 export type Provider = 'local' | 'openai' | 'anthropic' | 'google';
 export type StorageMode = 'memory' | 'plain' | 'encrypted';
 type Config = { provider: Provider; model: string; storage: StorageMode };
