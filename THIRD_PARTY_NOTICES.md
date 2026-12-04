@@ -49,7 +49,7 @@ React / React DOM (MIT) and OpenSeadragon (BSD-3-Clause) are bundled by Vite. Th
 
 ## Optional word-hint dictionaries
 
-- [UniDic for historical Japanese](https://clrd.ninjal.ac.jp/unidic/download_all.html) (中古和文UniDic, 中世文語UniDic, 近世文語UniDic), ver. 2025.12, by the National Institute for Japanese Language and Linguistics (NINJAL), Diachronic Corpus Project.
+- [UniDic for historical Japanese](https://clrd.ninjal.ac.jp/unidic/download_all.html) (中古和文UniDic, 中世文語UniDic, 近世文語UniDic, 中世口語UniDic, 近世江戸口語UniDic, 近世上方口語UniDic), ver. 2025.12, by the National Institute for Japanese Language and Linguistics (NINJAL), Diachronic Corpus Project.
 - License: [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/). NINJAL asks for prior consultation before commercial use and for acknowledgement when results obtained with the dictionaries are published.
 - The dictionaries are not bundled. They are downloaded on request into the private runtime with the archive size and SHA-256 recorded in `worker/models.json`, and are not modified.
 - Analyzer: [mecab-python3](https://github.com/SamuraiT/mecab-python3) 1.0.12 (BSD-3-Clause), which includes [MeCab](https://taku910.github.io/mecab/) 0.996 (GPL-2.0, LGPL-2.1 or BSD, at the user's choice). Installed from `worker/requirements.lock`.

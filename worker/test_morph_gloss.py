@@ -37,6 +37,16 @@ class GlossRulesTest(unittest.TestCase):
             token('硯', '名詞-普通名詞', '硯', 'スズリ'),                 # already written in kanji
             token('なり', '助動詞-*', '未知の語')]), [])
 
+    def test_classical_auxiliaries_with_modern_lemmas_show_both_names(self):
+        lines = glosses([token('るる', '助動詞-*', 'れる'), token('させ', '助動詞-*', 'させる'), token('しむ', '助動詞-*', 'しめる')])
+        self.assertEqual(lines, ['・助動詞：「るる」はる・れる（受身・尊敬・自発・可能）、「させ」はさす・させる（使役・尊敬）、'
+                                 '「しむ」はしむ・しめる（使役・尊敬）'])
+
+    def test_colloquial_auxiliaries_get_their_function(self):
+        lines = glosses([token('なんだ', '助動詞-*', 'なんだ'), token('しやんす', '助動詞-*', 'しゃんす'),
+                         token('やがる', '助動詞-*', 'やがる'), token('いす', '助動詞-*', 'いす', prob=0.87)])
+        self.assertEqual(lines, ['・助動詞：「なんだ」はなんだ（過去の打消）、「しやんす」はしゃんす（尊敬）、「やがる」はやがる（軽蔑・ののしり）'])
+
     def test_duplicates_are_listed_once_and_the_list_is_capped(self):
         words = [token(f'かな{i}', '名詞-普通名詞', f'仮名{i}') for i in range(20)]
         self.assertEqual(len(glosses(words + words)), 12)
@@ -88,6 +98,24 @@ class RealDictionaryTest(unittest.TestCase):
         lines = morph_gloss.gloss_lines('あかすむかはまほしけれ。', Analyzer(LOCAL_DICTIONARY))
         self.assertIn('・「あか」＝飽く（あく、動詞）', lines)
         self.assertTrue(any('はず（打消）' in line for line in lines))
+
+
+    def test_passive_ru_is_explained_although_its_lemma_is_the_modern_form(self):
+        lines = morph_gloss.gloss_lines('人に笑はるることもあり。', Analyzer(LOCAL_DICTIONARY))
+        self.assertTrue(any('「るる」はる・れる（受身・尊敬・自発・可能）' in line for line in lines))
+
+
+class CatalogTest(unittest.TestCase):
+    def test_every_dictionary_entry_is_complete_and_unique(self):
+        entries = json.loads((Path(__file__).with_name('models.json')).read_text())['dictionaries']
+        self.assertEqual([e['id'] for e in entries], ['unidic-chuko', 'unidic-chusei-bungo', 'unidic-kinsei-bungo',
+                                                      'unidic-chusei-kougo', 'unidic-kinsei-edo', 'unidic-kinsei-kamigata'])
+        for entry in entries:
+            self.assertRegex(entry['sha256'], r'^[0-9a-f]{64}$')
+            self.assertTrue(entry['url'].startswith('https://clrd.ninjal.ac.jp/') and entry['url'].endswith('/' + entry['filename']))
+            self.assertEqual(entry['license'], 'CC-BY-NC-SA-4.0')
+            self.assertGreater(entry['extracted_bytes'], entry['size_bytes'])
+            self.assertIn('sys.dic', entry['files'])
 
 
 class DictionaryAcquisitionTest(unittest.TestCase):

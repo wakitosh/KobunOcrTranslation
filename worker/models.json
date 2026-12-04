@@ -134,6 +134,69 @@
         "sys.dic",
         "unk.dic"
       ]
+    },
+    {
+      "id": "unidic-chusei-kougo",
+      "name": "中世口語UniDic 2025.12",
+      "scope": "室町時代の狂言・キリシタン資料などの話し言葉",
+      "filename": "unidic-chusei-kougo-v202512.zip",
+      "size_bytes": 384381684,
+      "extracted_bytes": 768493298,
+      "sha256": "adc6fd60bc6491db144c6bb626c5e2d6c524b226a6c73297205ab690f7430d2c",
+      "url": "https://clrd.ninjal.ac.jp/unidic_archive/2512/unidic-chusei-kougo-v202512.zip",
+      "license": "CC-BY-NC-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "attribution": "国立国語研究所「通時コーパス」プロジェクト / National Institute for Japanese Language and Linguistics, Diachronic Corpus Project",
+      "source_page": "https://clrd.ninjal.ac.jp/unidic/download_all.html",
+      "files": [
+        "char.bin",
+        "dicrc",
+        "matrix.bin",
+        "sys.dic",
+        "unk.dic"
+      ]
+    },
+    {
+      "id": "unidic-kinsei-edo",
+      "name": "近世江戸口語UniDic 2025.12",
+      "scope": "江戸の洒落本・人情本などの話し言葉",
+      "filename": "unidic-kinsei-edo-v202512.zip",
+      "size_bytes": 1374447747,
+      "extracted_bytes": 2647397996,
+      "sha256": "41e3db43108d3e0ff5709cdba5b6e53c1112005f78d2edfa13dd2a165f35478f",
+      "url": "https://clrd.ninjal.ac.jp/unidic_archive/2512/unidic-kinsei-edo-v202512.zip",
+      "license": "CC-BY-NC-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "attribution": "国立国語研究所「通時コーパス」プロジェクト / National Institute for Japanese Language and Linguistics, Diachronic Corpus Project",
+      "source_page": "https://clrd.ninjal.ac.jp/unidic/download_all.html",
+      "files": [
+        "char.bin",
+        "dicrc",
+        "matrix.bin",
+        "sys.dic",
+        "unk.dic"
+      ]
+    },
+    {
+      "id": "unidic-kinsei-kamigata",
+      "name": "近世上方口語UniDic 2025.12",
+      "scope": "上方の浄瑠璃・洒落本などの話し言葉",
+      "filename": "unidic-kinsei-kamigata-v202512.zip",
+      "size_bytes": 1513860104,
+      "extracted_bytes": 2857754727,
+      "sha256": "9ef13e479a894157d434c3856a7dce6e5e6511945ca2cc628f5de6a154983004",
+      "url": "https://clrd.ninjal.ac.jp/unidic_archive/2512/unidic-kinsei-kamigata-v202512.zip",
+      "license": "CC-BY-NC-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "attribution": "国立国語研究所「通時コーパス」プロジェクト / National Institute for Japanese Language and Linguistics, Diachronic Corpus Project",
+      "source_page": "https://clrd.ninjal.ac.jp/unidic/download_all.html",
+      "files": [
+        "char.bin",
+        "dicrc",
+        "matrix.bin",
+        "sys.dic",
+        "unk.dic"
+      ]
     }
   ]
 }

@@ -12,7 +12,7 @@ and a dictionary fetched with assets.py; without them no hints are produced.
 from pathlib import Path
 import re
 
-REVISION = 'kobun-morph-gloss-1'
+REVISION = 'kobun-morph-gloss-2'
 HEADER = '【語の手掛かり（形態素解析による機械的な推定です。文脈に合わないものは無視し、訳文には書かないでください）】'
 MIN_PROB = 0.9
 LIMIT = 12
@@ -22,7 +22,10 @@ VOICED = dict(zip('かきくけこさしすせそたちつてとはひふへほ�
                   'がぎぐげござじずぜぞだぢづでどばびぶべぼガギグゲゴザジズゼゾダヂヅデドバビブベボゞヾ'))
 CONTENT = ('名詞-普通名詞', '動詞-一般', '形容詞-一般', '形状詞-一般', '副詞')
 STOP_LEMMAS = {'有る', '為る', '居る', '成る', '事', '物', '方', '様', '所', '時', '此の', '其の', '彼の', '又'}
-# Usual functions of classical auxiliary verbs (school grammar), keyed by UniDic lemma.
+# Usual functions of auxiliary verbs, keyed by UniDic lemma. Since ver. 2023.08 the
+# dictionaries give several classical auxiliaries the lemma of their modern form
+# (る → れる, らる → られる, さす → させる, しむ → しめる); AUXILIARY_NAMES shows both
+# names. Colloquial auxiliaries are listed only where the function is settled.
 AUXILIARY = {
     'ず': '打消', 'じ': '打消推量・打消意志', 'まじ': '打消推量・不可能など', 'む': '推量・意志・婉曲',
     'むず': '推量・意志', 'べし': '推量・意志・当然・可能など', 'らむ': '現在推量', 'けむ': '過去推量',
@@ -32,7 +35,19 @@ AUXILIARY = {
     'る': '受身・尊敬・自発・可能', 'らる': '受身・尊敬・自発・可能', 'す': '使役・尊敬', 'さす': '使役・尊敬',
     'しむ': '使役・尊敬', 'たい': '希望', 'ない': '打消', 'た': '過去・完了', 'だ': '断定', 'です': '丁寧な断定',
     'ます': '丁寧', 'ぬ-打消': '打消', 'う': '推量・意志', 'よう': '推量・意志', 'まい': '打消推量・打消意志',
+    'れる': '受身・尊敬・自発・可能', 'られる': '受身・尊敬・自発・可能', 'せる': '使役・尊敬', 'させる': '使役・尊敬',
+    'しめる': '使役・尊敬', 'まうし': '打消の希望', 'けらし': '過去の推定', 'べらなり': '推量', 'ましじ': '打消推量',
+    'ゆ': '受身・自発・可能', 'らゆ': '可能', 'ふ': '反復・継続', 'やらむ': '疑問を含む推量', '非ず': '打消', '候': '丁寧',
+    'じゃ': '断定', 'なんだ': '過去の打消', 'たがる': '希望', 'らしい': '推定', 'ろう': '推量', 'げな': '伝聞・推定',
+    'べい': '推量・意志', 'ずら': '推量', 'へん': '打消', 'やがる': '軽蔑・ののしり', 'てる': '存続・進行',
+    'ちまう': '完了', 'ちゃう': '完了', 'しゃる': '尊敬', 'さしゃる': '尊敬', 'やしゃる': '尊敬', 'しゃれる': '尊敬',
+    'さしゃれる': '尊敬', 'しゃんす': '尊敬', 'さしゃんす': '尊敬', 'やしゃんす': '尊敬', 'さんす': '尊敬',
+    'やさんす': '尊敬', 'はる': '尊敬', 'やはる': '尊敬', 'やる': '軽い尊敬', 'しゃます': '尊敬・丁寧',
+    'やんす': '丁寧', 'んす': '丁寧', 'いす': '丁寧', 'いんす': '丁寧', 'ざます': '丁寧', 'ざんす': '丁寧',
+    'げす': '丁寧', 'でえす': '丁寧な断定', 'だす': '丁寧な断定', 'どす': '丁寧な断定',
 }
+AUXILIARY_NAMES = {'れる': 'る・れる', 'られる': 'らる・られる', 'せる': 'す・せる', 'させる': 'さす・させる',
+                   'しめる': 'しむ・しめる'}
 
 
 def _hiragana(text):
@@ -108,7 +123,7 @@ def glosses(tokens, limit=LIMIT, min_prob=MIN_PROB):
             auxiliaries.setdefault(lemma, []).append(source)
     lines = content[:limit]
     if auxiliaries:
-        lines.append('・助動詞：' + '、'.join(f'「{"・".join(dict.fromkeys(forms))}」は{lemma.split("-")[0]}（{AUXILIARY[lemma]}）'
+        lines.append('・助動詞：' + '、'.join(f'「{"・".join(dict.fromkeys(forms))}」は{AUXILIARY_NAMES.get(lemma, lemma.split("-")[0])}（{AUXILIARY[lemma]}）'
                                           for lemma, forms in auxiliaries.items()))
     return lines
 
