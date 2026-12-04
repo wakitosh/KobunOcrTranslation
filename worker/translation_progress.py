@@ -85,10 +85,16 @@ class Estimator:
         generation_speed = self.profile['generation_tokens_per_second']
         if decoded == 0:
             elapsed = now - self.started
+            new_tokens = max(0, self.prompt_tokens - cached)
             if processed and elapsed >= MIN_OBSERVATION:
                 prompt_speed = max(processed / elapsed, 0.1)
-            remaining_prompt = max(0, self.prompt_tokens - cached - processed)
-            eta = remaining_prompt / prompt_speed + self.expected / generation_speed
+            if processed:
+                remaining_prompt = max(0, new_tokens - processed) / prompt_speed
+            else:
+                # On CPU, llama.cpp may process the whole prompt as one batch and report
+                # nothing until it ends: count down from the expected prompt time instead.
+                remaining_prompt = max(1.0, new_tokens / prompt_speed - elapsed)
+            eta = remaining_prompt + self.expected / generation_speed
             return {'phase': 'prompt', 'eta_seconds': eta, 'generated': 0, 'expected': self.expected}
         if self.generation_started is None:
             self.generation_started, self.first_decoded = now, decoded

@@ -34,6 +34,15 @@ class EstimatorTest(unittest.TestCase):
         self.assertEqual(state['phase'], 'prompt')
         self.assertAlmostEqual(state['eta_seconds'], 20 / 10 + 50 / 5)
 
+    def test_prompt_phase_counts_down_when_the_server_reports_no_progress(self):
+        clock = Clock()
+        estimator = tp.Estimator(753, 50, self.profile, clock)
+        self.assertAlmostEqual(estimator.update(slot(processed=0))['eta_seconds'], 37 / 10 + 50 / 5)
+        clock.now += 2
+        self.assertAlmostEqual(estimator.update(slot(processed=0))['eta_seconds'], (37 / 10 - 2) + 50 / 5)
+        clock.now += 10
+        self.assertAlmostEqual(estimator.update(slot(processed=0))['eta_seconds'], 1.0 + 50 / 5)
+
     def test_generation_uses_the_measured_speed_after_two_seconds(self):
         clock = Clock()
         estimator = tp.Estimator(753, 50, self.profile, clock)
