@@ -21,6 +21,10 @@ const canManage = root.dataset.canManage === '1';
 const canEditTranscription = root.dataset.canEditTranscription === '1';
 const transcriptionScope = root.dataset.transcriptionScope === 'all' ? 'all' : 'owned';
 const endpointUrl = (endpoint: string) => `${root.dataset.proxy}?endpoint=${encodeURIComponent(endpoint)}`;
+const dictionaryNames: Record<string, string> = JSON.parse(root.dataset.dictionaries || '{}');
+// The item's word-hint dictionary ('' is the worker default) and, for administrators, where to change it.
+interface WordHintSetting { value: string; label: string; edit_url: string | null }
+const hintDictionaryName = (id: string) => id === '' ? 'なし' : dictionaryNames[id] || id;
 async function readResponse(response: Response) {
   if (!response.headers.get('content-type')?.includes('json')) throw new Error('ログイン状態と接続を確認し、ページを再読み込みしてください。');
   const data = await response.json();
@@ -123,6 +127,7 @@ function Workspace() {
   const [identifier, setIdentifier] = useState(params.get('identifier') || '');
   const [loadedIdentifier, setLoadedIdentifier] = useState('');
   const [itemTitle, setItemTitle] = useState('');
+  const [wordHints, setWordHints] = useState<WordHintSetting | null>(null);
   const [pages, setPages] = useState<Page[]>([]);
   const [pageIndex, setPageIndex] = useState(1);
   const [pageTotal, setPageTotal] = useState(0);
@@ -228,6 +233,7 @@ function Workspace() {
       const target = mediaId ? `&media_id=${encodeURIComponent(mediaId)}` : '';
       const result = await readResponse(await fetch(`${root.dataset.pages}?${query}&page=${page}${target}`, { cache: 'no-store' }));
       setPages(result.pages); setItemTitle(result.title); setPageIndex(result.page || page); setPageTotal(result.total);
+      setWordHints(result.word_hint_dictionary ?? null);
       setIdentifier(result.identifier); setLoadedIdentifier(result.identifier);
       if (page === 1) { docId.current = null; setDoc(null); setLines([]); setDirty(false); setDraftDirty(false); setStage('source'); }
       if (mediaId) {
@@ -265,6 +271,7 @@ function Workspace() {
       const result = await readResponse(await fetch(`${root.dataset.pages}?item_id=${next.source.item_id}&media_id=${next.source.media_id}`, { cache: 'no-store' }));
       next.source.item_identifier = result.identifier;
       setPages(result.pages); setItemTitle(result.title); setPageIndex(result.page || 1); setPageTotal(result.total);
+      setWordHints(result.word_hint_dictionary ?? null);
       setIdentifier(result.identifier); setLoadedIdentifier(result.identifier);
       accept(next); setSelected(null); setStage(inferStage(next)); setTranslationView(next.translation ? 'result' : 'input');
     });
@@ -725,6 +732,8 @@ function Workspace() {
             <p className="kobun-muted">文や段落が途中で切れない範囲を選びます。画像上の改行はつなげています。見出しや注記は必要に応じて除いてください。</p>
             <label htmlFor="kobun-translation-input">翻訳用本文</label><textarea id="kobun-translation-input" value={draft} disabled={busy || !canManage} onChange={e => { setDraft(e.target.value); setDraftDirty(true); }} />
             <p className="kobun-muted">{draft.length}文字 · ここでの編集は翻刻には反映されません。現代語訳は実験的な補助機能です。</p>
+            {wordHints && llm.provider === 'local' && <p className="kobun-muted kobun-word-hints">語の手掛かりの辞書: {wordHints.label}{wordHints.value ? '（資料の設定）' : ''}
+              {wordHints.edit_url && <> · <a href={`${wordHints.edit_url}#kobun-ocr-word-hints`} target="_blank" rel="noopener">資料の編集画面で変更</a></>}</p>}
             <div className="kobun-result-actions"><button className="kobun-link" disabled={busy || !canManage} onClick={() => changeRange(rangeStart, rangeEnd)}>選択した翻刻から作り直す</button>
               {canManage && <button className="kobun-link" disabled={busy} onClick={beginManualTranslation}>{currentTranslation ? '保存済みの現代語訳を修正' : '現代語訳を手入力'}</button>}</div>
           </div> : <div id="kobun-result-panel" role="tabpanel" aria-labelledby="kobun-result-tab">
@@ -738,7 +747,7 @@ function Workspace() {
               <div className="kobun-result-actions"><button disabled={busy} onClick={cancelManualTranslation}>入力をキャンセル</button></div>
             </div> : currentTranslation ? <><p className="kobun-notice">{currentTranslation.method === 'manual' ? '管理者が入力した訳文です。' : '機械が生成した訳です。原文と照合して確認してください。'}</p>
               {currentTranslation.review_warnings?.map(warning => <p className="kobun-notice" key={warning}>{warning}</p>)}
-              <div className="kobun-translation">{currentTranslation.text}</div><p className="kobun-muted">{currentTranslation.method === 'manual' ? '管理者による入力' : currentTranslation.model}{currentTranslation.provider ? ` · ${providerNames[currentTranslation.provider]}` : ''}{currentTranslation.human_edited ? ' · 管理者による修正あり' : ''} · 行 {rangeStart}〜{rangeEnd}</p>
+              <div className="kobun-translation">{currentTranslation.text}</div><p className="kobun-muted">{currentTranslation.method === 'manual' ? '管理者による入力' : currentTranslation.model}{currentTranslation.provider ? ` · ${providerNames[currentTranslation.provider]}` : ''}{currentTranslation.human_edited ? ' · 管理者による修正あり' : ''}{currentTranslation.method !== 'manual' && currentTranslation.method !== 'commercial' && typeof doc?.provenance?.translate?.word_hint_dictionary === 'string' ? ` · 語の手掛かり: ${hintDictionaryName(doc.provenance.translate.word_hint_dictionary)}` : ''} · 行 {rangeStart}〜{rangeEnd}</p>
               {!!currentTranslation.uncertainties?.length && <div className="kobun-uncertainties"><h3>原文と照合する箇所</h3>
                 <p className="kobun-muted">読みの候補は機械による推定です。翻刻・翻訳用本文には自動反映しません。</p>
                 <ul>{currentTranslation.uncertainties.map((note, i) => <li key={i}><q>{note.source}</q><p>{note.reason}</p>{note.reading && <p>読みの候補：{note.reading}</p>}</li>)}</ul>

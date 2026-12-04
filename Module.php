@@ -17,8 +17,16 @@ class Module extends AbstractModule
     public function install(ServiceLocatorInterface $serviceLocator)
     {
         require_once __DIR__ . '/src/ResourcePolicy.php';
+        require_once __DIR__ . '/src/WordHintDictionary.php';
         ResourcePolicy::initialize($serviceLocator->get('Omeka\Settings'),
             $serviceLocator->get('Config')['kobun_ocr'] ?? $this->getConfig()['kobun_ocr']);
+        WordHintDictionary::install($serviceLocator->get('Omeka\Connection'));
+    }
+
+    public function uninstall(ServiceLocatorInterface $serviceLocator)
+    {
+        require_once __DIR__ . '/src/WordHintDictionary.php';
+        WordHintDictionary::uninstall($serviceLocator->get('Omeka\Connection'));
     }
 
     public function upgrade($oldVersion, $newVersion, ServiceLocatorInterface $serviceLocator)
@@ -67,6 +75,133 @@ class Module extends AbstractModule
             'form.add_input_filters',
             [$this, 'addSiteSettingsFilters']
         );
+        // Word-hint dictionary of an item: item forms, batch edits and the item page.
+        foreach (['add', 'edit'] as $action) {
+            $sharedEventManager->attach('Omeka\Controller\Admin\Item', "view.$action.section_nav", [$this, 'addItemSection']);
+            $sharedEventManager->attach('Omeka\Controller\Admin\Item', "view.$action.form.after", [$this, 'renderItemSection']);
+        }
+        $sharedEventManager->attach('Omeka\Controller\Admin\Item', 'view.show.sidebar', [$this, 'renderItemDictionary']);
+        $sharedEventManager->attach('Omeka\Api\Adapter\ItemAdapter', 'api.hydrate.post', [$this, 'validateItemDictionary']);
+        foreach (['api.create.post', 'api.update.post'] as $event) {
+            $sharedEventManager->attach('Omeka\Api\Adapter\ItemAdapter', $event, [$this, 'saveItemDictionary']);
+        }
+        $sharedEventManager->attach('Omeka\Api\Adapter\ItemAdapter', 'api.preprocess_batch_update', [$this, 'passBatchDictionary']);
+        $sharedEventManager->attach('Omeka\Form\ResourceBatchUpdateForm', 'form.add_elements', [$this, 'addBatchDictionary']);
+        $sharedEventManager->attach('Omeka\Form\ResourceBatchUpdateForm', 'form.add_input_filters', [$this, 'addBatchDictionaryFilter']);
+    }
+
+    private function canManageDictionaries(): bool
+    {
+        return WordHintDictionary::canManage($this->getServiceLocator()->get('Omeka\AuthenticationService')->getIdentity());
+    }
+
+    public function addItemSection(Event $event): void
+    {
+        if ($this->canManageDictionaries()) {
+            $sections = $event->getParam('section_nav');
+            $sections['kobun-ocr-word-hints'] = '古典籍 OCR';
+            $event->setParam('section_nav', $sections);
+        }
+    }
+
+    public function renderItemSection(Event $event): void
+    {
+        if (!$this->canManageDictionaries()) {
+            return;
+        }
+        $view = $event->getTarget();
+        $item = $view->vars('item');
+        $current = $item ? WordHintDictionary::forItem($this->getServiceLocator()->get('Omeka\Connection'), (int) $item->id()) : '';
+        $selected = $current === '' ? WordHintDictionary::DEFAULT : $current;
+        $options = '';
+        foreach (WordHintDictionary::options() as $value => $label) {
+            $options .= '<option value="' . $view->escapeHtmlAttr($value) . '"' . ($value === $selected ? ' selected' : '') . '>'
+                . $view->escapeHtml($label) . '</option>';
+        }
+        echo '<fieldset id="kobun-ocr-word-hints" class="section" aria-labelledby="kobun-ocr-word-hints-label">'
+            . '<legend id="kobun-ocr-word-hints-label">古典籍 OCR・現代語訳</legend>'
+            . '<div class="field"><div class="field-meta"><label for="kobun-ocr-word-hint-dictionary">語の手掛かりの辞書</label>'
+            . '<div class="field-description">ローカルLLMでこの資料を現代語訳するとき、本文に添える語の手掛かりを作る辞書です。'
+            . '資料の時代と文体（文語・口語）に合うものを選びます。未導入の辞書を選んだ場合は既定の辞書を使います。'
+            . '変更は新しく作る訳から使い、期限付きで共有している訳は期限が切れるまで残ります。</div></div>'
+            . '<div class="inputs"><select id="kobun-ocr-word-hint-dictionary" name="' . WordHintDictionary::FIELD . '">'
+            . $options . '</select></div></div></fieldset>';
+    }
+
+    public function renderItemDictionary(Event $event): void
+    {
+        if (!$this->canManageDictionaries()) {
+            return;
+        }
+        $view = $event->getTarget();
+        $item = $view->vars('item');
+        if (!$item) {
+            return;
+        }
+        $value = WordHintDictionary::forItem($this->getServiceLocator()->get('Omeka\Connection'), (int) $item->id());
+        echo '<div class="meta-group"><h4>語の手掛かりの辞書</h4><div class="value">'
+            . $view->escapeHtml(WordHintDictionary::label($value)) . '</div></div>';
+    }
+
+    public function validateItemDictionary(Event $event): void
+    {
+        $data = $event->getParam('request')->getContent();
+        if (!is_array($data) || !array_key_exists(WordHintDictionary::FIELD, $data) || !$this->canManageDictionaries()) {
+            return;
+        }
+        try {
+            WordHintDictionary::validate($data[WordHintDictionary::FIELD]);
+        } catch (\InvalidArgumentException $e) {
+            $event->getParam('errorStore')->addError(WordHintDictionary::FIELD, $e->getMessage());
+        }
+    }
+
+    public function saveItemDictionary(Event $event): void
+    {
+        $data = $event->getParam('request')->getContent();
+        // Other roles may edit items but not this setting; their requests leave it unchanged.
+        if (!is_array($data) || !array_key_exists(WordHintDictionary::FIELD, $data) || !$this->canManageDictionaries()) {
+            return;
+        }
+        $item = $event->getParam('response')->getContent();
+        WordHintDictionary::save($this->getServiceLocator()->get('Omeka\Connection'), (int) $item->getId(), $data[WordHintDictionary::FIELD]);
+    }
+
+    public function passBatchDictionary(Event $event): void
+    {
+        $raw = $event->getParam('request')->getContent();
+        if (is_array($raw) && isset($raw[WordHintDictionary::FIELD]) && $raw[WordHintDictionary::FIELD] !== '') {
+            $data = $event->getParam('data');
+            $data[WordHintDictionary::FIELD] = $raw[WordHintDictionary::FIELD];
+            $event->setParam('data', $data);
+        }
+    }
+
+    public function addBatchDictionary(Event $event): void
+    {
+        $form = $event->getTarget();
+        if ($form->getOption('resource_type') !== 'item' || !$this->canManageDictionaries()) {
+            return;
+        }
+        $form->add([
+            'name' => WordHintDictionary::FIELD,
+            'type' => 'select',
+            'options' => [
+                'label' => '語の手掛かりの辞書（古典籍 OCR）',
+                'info' => 'ローカルLLMで現代語訳するときに語の手掛かりを作る辞書です。「既定」を選ぶと、資料ごとの設定を消して実行環境の既定の辞書に戻します。',
+                'empty_option' => '[変更しない]',
+                'value_options' => WordHintDictionary::options(),
+            ],
+            'attributes' => ['id' => 'kobun-ocr-word-hint-dictionary', 'data-collection-action' => 'replace'],
+        ]);
+    }
+
+    public function addBatchDictionaryFilter(Event $event): void
+    {
+        $form = $event->getTarget();
+        if ($form->getOption('resource_type') === 'item' && $form->has(WordHintDictionary::FIELD)) {
+            $event->getParam('inputFilter')->add(['name' => WordHintDictionary::FIELD, 'required' => false]);
+        }
     }
 
     public function addSiteSettings(Event $event): void

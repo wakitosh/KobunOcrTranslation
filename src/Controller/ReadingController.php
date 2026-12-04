@@ -12,6 +12,7 @@ use KobunOcrTranslation\VisitorLlmPolicy;
 use KobunOcrTranslation\ReadingScope;
 use KobunOcrTranslation\ReadingCachePolicy;
 use KobunOcrTranslation\ExecutionPolicy;
+use KobunOcrTranslation\WordHintDictionary;
 
 class ExecutionBusyException extends \RuntimeException
 {
@@ -301,6 +302,14 @@ class ReadingController extends AbstractActionController
         $session->buckets = $buckets;
     }
 
+    /** The item's word-hint dictionary, so a shared translation depends on the item, not on who asked. */
+    private function wordHintFields(array $doc): array
+    {
+        return WordHintDictionary::requestFields(
+            WordHintDictionary::forItem($this->services()->get('Omeka\Connection'), (int) ($doc['source']['item_id'] ?? 0)),
+            fn (): array => $this->decode($this->upstream('GET', 'dictionaries')));
+    }
+
     private function submit(array $doc, string $operation, ?string $rateBucket = null): array
     {
         if (in_array($doc['job']['status'] ?? '', ['queued', 'running'], true)) {
@@ -314,7 +323,7 @@ class ReadingController extends AbstractActionController
                 'operation' => $operation,
                 'base_revision' => (int) $doc['revision'],
                 'request_scope' => $this->requestScope(),
-            ]));
+            ] + ($operation === 'translate' ? $this->wordHintFields($doc) : [])));
         } catch (\Throwable $e) {
             // A rejected queue request did not consume inference capacity.
             if ($rateBucket !== null) {
@@ -625,7 +634,7 @@ class ReadingController extends AbstractActionController
                 'base_revision' => $body['base_revision'],
                 'actor' => ['id' => (int) $identity->getId(), 'name' => (string) $identity->getName(),
                     'role' => (string) $identity->getRole()],
-            ]));
+            ] + ($body['target'] === 'translation' && $body['action'] === 'regenerate' ? $this->wordHintFields($doc) : [])));
             return $this->jsonResponse($this->publicData($updated), $body['action'] === 'regenerate' ? 202 : 200);
         } catch (\JsonException | \InvalidArgumentException $e) {
             return $this->jsonResponse(['error' => $e->getMessage()], 400);
@@ -664,7 +673,7 @@ class ReadingController extends AbstractActionController
                     $response = $this->upstream('POST', 'documents/' . $doc['id'] . '/private-translation', [
                         'scope' => $scope, 'base_revision' => (int) $doc['revision'],
                         'request_scope' => $this->requestScope(),
-                    ]);
+                    ] + $this->wordHintFields($doc));
                     $personal = $this->decode($response);
                     if ($response->getStatusCode() === 200) {
                         $this->releaseRateLimit('translation');

@@ -600,11 +600,13 @@ class Store(CacheStorage):
 
     def manage_cache(self, ident, body, *, before_regenerate=None):
         """Maintain shared assistance results, independently of editorial data."""
-        if set(body) != {'target', 'action', 'base_revision', 'actor'}:
+        if set(body) - {'word_hint_dictionary'} != {'target', 'action', 'base_revision', 'actor'}:
             raise Problem('キャッシュ操作の指定が不正です。')
         target, action, actor = body['target'], body['action'], body['actor']
         if target not in ('transcription', 'translation') or action not in ('delete', 'regenerate'):
             raise Problem('キャッシュ操作の指定が不正です。')
+        if 'word_hint_dictionary' in body and (target, action) != ('translation', 'regenerate'):
+            raise Problem('語の手掛かりの辞書は現代語訳の再生成にだけ指定できます。')
         if (not isinstance(actor, dict) or set(actor) != {'id', 'name', 'role'}
             or type(actor.get('id')) is not int or actor['id'] <= 0
             or not isinstance(actor.get('name'), str) or not actor['name'].strip() or len(actor['name']) > 200
@@ -625,6 +627,7 @@ class Store(CacheStorage):
                 return self.submit(ident, {
                     'operation': 'ocr' if target == 'transcription' else 'translate',
                     'base_revision': body['base_revision'],
+                    'word_hint_dictionary': body.get('word_hint_dictionary'),
                 }, cache_actor=actor)
             self._scrub_translation(doc, event=None)
             doc.update(translation=None, translation_draft=None)
@@ -724,9 +727,7 @@ class Store(CacheStorage):
             raise Problem(str(exc)) from exc
         if choice and not word_hint_dictionaries.directory(choice, self.config):
             raise Problem('指定した語の手掛かりの辞書は導入されていません。')
-        # A shared cached translation must not depend on who asked for it.
-        if doc.get('workflow') == 'assist' and choice != (self.config.get('gloss_dictionary') or ''):
-            raise Problem('共有の訳は既定の辞書で作成します。', 409)
+        # Omeka sends the item's dictionary, so a shared cached translation depends on the item, not on who asked.
         return choice
 
     def word_hint_dictionaries(self):

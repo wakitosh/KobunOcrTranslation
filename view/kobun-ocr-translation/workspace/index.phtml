@@ -8,6 +8,7 @@ $this->headScript()->appendFile($this->assetUrl('dist/workspace.js', 'KobunOcrTr
      data-pages="<?= $this->escapeHtmlAttr($this->url('admin/kobun-ocr', ['action' => 'pages'])) ?>"
      data-import-url="<?= $this->escapeHtmlAttr($this->url('admin/kobun-ocr', ['action' => 'import'])) ?>"
      data-csrf="<?= $this->escapeHtmlAttr($csrf) ?>"
+     data-dictionaries="<?= $this->escapeHtmlAttr(json_encode($dictionaries, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) ?>"
      data-can-manage="<?= $canManageWorkflow ? '1' : '0' ?>"
      data-can-edit-transcription="<?= $canEditTranscription ? '1' : '0' ?>"
      data-transcription-scope="<?= $this->escapeHtmlAttr($transcriptionScope) ?>">

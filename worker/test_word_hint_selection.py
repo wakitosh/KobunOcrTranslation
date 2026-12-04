@@ -112,14 +112,30 @@ class WordHintSelectionTest(unittest.TestCase):
         self.assertEqual(self.payloads, [])
         self.assertNotIn('job', self.store.get(doc['id']))
 
-    def test_shared_cached_translations_use_only_the_default_dictionary(self):
+    def test_a_shared_cached_translation_uses_the_dictionary_omeka_sends_for_the_item(self):
         doc = self.doc('assist')
-        with self.assertRaises(Problem) as error:
-            self.translate(doc, word_hint_dictionary='unidic-kinsei-edo')
-        self.assertEqual(error.exception.status, 409)
-        self.translate(doc, word_hint_dictionary='unidic-chuko')
+        self.translate(doc, word_hint_dictionary='unidic-kinsei-edo')
+        done = self.finish(doc['id'])
+        self.assertEqual(self.payloads[-1]['word_hint_dictionary'], 'unidic-kinsei-edo')
+        self.assertEqual(done['provenance']['translate']['word_hint_dictionary'], 'unidic-kinsei-edo')
+
+    def test_regenerating_a_shared_translation_may_carry_the_item_dictionary(self):
+        doc = self.doc('assist')
+        actor = {'id': 1, 'name': 'Admin', 'role': 'global_admin'}
+        for target, action in (('translation', 'delete'), ('transcription', 'regenerate')):
+            with self.subTest(target=target, action=action), self.assertRaises(Problem) as error:
+                self.store.manage_cache(doc['id'], {'target': target, 'action': action, 'base_revision': doc['revision'],
+                                                    'actor': actor, 'word_hint_dictionary': 'none'})
+            self.assertIn('再生成にだけ', str(error.exception))
+        self.store.manage_cache(doc['id'], {'target': 'translation', 'action': 'regenerate', 'base_revision': doc['revision'],
+                                            'actor': actor, 'word_hint_dictionary': 'unidic-kinsei-edo'})
         self.finish(doc['id'])
-        self.assertEqual(self.payloads[-1]['word_hint_dictionary'], 'unidic-chuko')
+        self.assertEqual(self.payloads[-1]['word_hint_dictionary'], 'unidic-kinsei-edo')
+        self.release.clear()
+        doc = self.store.get(doc['id'])
+        self.store.manage_cache(doc['id'], {'target': 'translation', 'action': 'regenerate', 'base_revision': doc['revision'], 'actor': actor})
+        self.finish(doc['id'])
+        self.assertNotIn('word_hint_dictionary', self.payloads[-1])
 
     def test_a_private_translation_may_choose_its_dictionary(self):
         parent = self.doc('assist')

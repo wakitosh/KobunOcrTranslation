@@ -11,6 +11,7 @@ use KobunOcrTranslation\ReadingCachePolicy;
 use KobunOcrTranslation\ExecutionPolicy;
 use KobunOcrTranslation\TranscriptionAccess;
 use KobunOcrTranslation\ResourcePolicy;
+use KobunOcrTranslation\WordHintDictionary;
 
 /** Omeka-authenticated adapter: Omeka owns authorization and resolves image sources. */
 class WorkspaceController extends AbstractActionController
@@ -201,6 +202,7 @@ class WorkspaceController extends AbstractActionController
     public function indexAction()
     {
         return new ViewModel([
+            'dictionaries' => array_map(static fn (array $entry): string => $entry['name'], WordHintDictionary::catalog()),
             'csrf' => (new Csrf(['name' => 'kobun_ocr', 'timeout' => 3600]))->getHash(),
             'canManageWorkflow' => $this->isAdministrator(),
             'canEditTranscription' => $this->canEditTranscription(),
@@ -386,8 +388,11 @@ class WorkspaceController extends AbstractActionController
                 $page = intdiv($index, $perPage) + 1;
             }
             $pages = array_slice($allPages, ($page - 1) * $perPage, $perPage);
+            $dictionary = WordHintDictionary::forItem($this->connection(), (int) $itemId);
             return $this->jsonResponse(['item_id' => $itemId, 'identifier' => $this->itemIdentifier($item), 'title' => (string) $item->displayTitle(),
-                'pages' => $pages, 'page' => $page, 'total' => count($allPages)]);
+                'pages' => $pages, 'page' => $page, 'total' => count($allPages),
+                'word_hint_dictionary' => ['value' => $dictionary, 'label' => WordHintDictionary::label($dictionary),
+                    'edit_url' => WordHintDictionary::canManage($this->identity()) ? $item->adminUrl('edit') : null]]);
         } catch (\InvalidArgumentException $e) {
             $this->getResponse()->setStatusCode(400);
             return $this->jsonResponse(['error' => $e->getMessage()]);
@@ -458,6 +463,28 @@ class WorkspaceController extends AbstractActionController
             $client->setRawBody(json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         }
         return $client->send();
+    }
+
+    private function connection()
+    {
+        return $this->getEvent()->getApplication()->getServiceManager()->get('Omeka\Connection');
+    }
+
+    /** The item's word-hint dictionary for a translation job, unless the request names one. */
+    private function wordHintFields(array $doc, array $body): array
+    {
+        if (($body['operation'] ?? null) !== 'translate' || array_key_exists('word_hint_dictionary', $body)) {
+            return [];
+        }
+        return WordHintDictionary::requestFields(
+            WordHintDictionary::forItem($this->connection(), (int) ($doc['source']['item_id'] ?? 0)),
+            function (): array {
+                $response = $this->upstream('GET', 'dictionaries');
+                if (!$response->isSuccess()) {
+                    throw new \RuntimeException('Dictionary listing unavailable');
+                }
+                return json_decode($response->getBody(), true, 16, JSON_THROW_ON_ERROR);
+            });
     }
 
     private function canReadDocument(array $doc): bool
@@ -543,6 +570,9 @@ class WorkspaceController extends AbstractActionController
                 if (!$metadata->isSuccess() || !$this->canReadDocument($record)) {
                     $this->getResponse()->setStatusCode(404);
                     return $this->jsonResponse(['error' => '作業が見つからないか、閲覧権限がありません。']);
+                }
+                if ($method === 'POST' && str_ends_with($endpoint, '/jobs')) {
+                    $body += $this->wordHintFields($record, $body);
                 }
             }
             $upstream = $this->upstream($method, $endpoint, $body);

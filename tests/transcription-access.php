@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__, 3) . '/vendor/autoload.php';
 require __DIR__ . '/../src/TranscriptionAccess.php';
+require __DIR__ . '/../src/WordHintDictionary.php';
 require __DIR__ . '/../src/Controller/WorkspaceController.php';
 use KobunOcrTranslation\TranscriptionAccess as Access;
 
@@ -66,6 +67,7 @@ $material = new class {
     public function displayTitle() { return '資料'; }
     public function owner() { return new class { public function id() { return 8; } }; }
     public function media() { return $this->images; }
+    public function adminUrl($action = null) { return '/admin/item/10/' . $action; }
 };
 foreach ([999, 998, ...range(300, 181)] as $id) {
     $material->images[] = new class($id, $material) {
@@ -86,6 +88,9 @@ $services = new \Laminas\ServiceManager\ServiceManager(['services' => [
     'Omeka\Settings' => $settings,
     'Omeka\AuthenticationService' => $authentication,
     'Omeka\ModuleManager' => new class { public function getModule($name) { return null; } },
+    'Omeka\Connection' => new class {
+        public function fetchOne($sql, array $params) { return $params === [10] ? 'unidic-kinsei-bungo' : false; }
+    },
     'Config' => ['kobun_ocr' => ['image_hosts' => ['images.test']]],
 ]]);
 $app = new \Laminas\Mvc\Application($services, new \Laminas\EventManager\EventManager(),
@@ -120,6 +125,9 @@ foreach (['300' => [1, 1], '201' => [1, 100], '200' => [2, 101], '181' => [2, 12
 $response = pages($app, $material, ['item_id' => '10', 'page' => '2']);
 $data = json_decode($response->getContent(), true);
 check($response->getStatusCode() === 200 && $data['pages'][0]['media_id'] === 200);
+check($data['word_hint_dictionary']['value'] === 'unidic-kinsei-bungo'
+    && str_starts_with($data['word_hint_dictionary']['label'], '近世文語UniDic')
+    && $data['word_hint_dictionary']['edit_url'] === '/admin/item/10/edit');
 foreach (['999', '998', '1', '0', '-1', 'not-an-id', ['200']] as $id) {
     check(pages($app, $material, ['item_id' => '10', 'media_id' => $id])->getStatusCode() === 400);
 }
@@ -127,7 +135,10 @@ $authentication->identity = user('researcher');
 $settings->values['kobun_ocr_transcription_scopes']['researcher'] = 'owned';
 check(pages($app, $material, ['item_id' => '10', 'media_id' => '200'])->getStatusCode() === 403);
 $settings->values['kobun_ocr_transcription_scopes']['researcher'] = 'all';
-check(pages($app, $material, ['item_id' => '10', 'media_id' => '200'])->getStatusCode() === 200);
+$response = pages($app, $material, ['item_id' => '10', 'media_id' => '200']);
+check($response->getStatusCode() === 200);
+// Transcription editors see which dictionary applies but get no link to change it.
+check(json_decode($response->getContent(), true)['word_hint_dictionary']['edit_url'] === null);
 $authentication->identity = null;
 check(pages($app, $material, ['item_id' => '10', 'media_id' => '200'])->getStatusCode() === 403);
 echo "$checks transcription access and page binding checks passed\n";

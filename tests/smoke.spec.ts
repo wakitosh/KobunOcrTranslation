@@ -21,6 +21,7 @@ test('five stages, edited OCR, optional translation, publication, history and do
   await page.route('**/admin/kobun-ocr/pages?**', route => route.fulfill({ json: {
     item_id: doc.source.item_id, identifier: 'rb_10076700084', title: '徒然草 , 上', total: 1,
     pages: [{ ...doc.source, position: 3 }],
+    word_hint_dictionary: { value: 'unidic-chusei-bungo', label: '中世文語UniDic 2025.12（鎌倉時代の軍記・説話・日記などの文語文）', edit_url: `/admin/item/${doc.source.item_id}/edit` },
   } }));
   await page.route('**/admin/kobun-ocr/proxy?**', async route => {
     const endpoint = new URL(route.request().url()).searchParams.get('endpoint')!;
@@ -65,6 +66,7 @@ test('five stages, edited OCR, optional translation, publication, history and do
         translatedIds = body.line_ids;
         original = doc.lines[0].raw!;
         doc.translation = { text: 'することもなく、硯に向かって一日を過ごしながら。', input: submittedText, line_ids: translatedIds, model: 'Test model', uncertainties: [{ source: '向かひて', reason: '試験用の確認箇所', reading: '向かって' }] };
+        doc.provenance = { ...doc.provenance, translate: { word_hint_dictionary: 'unidic-chusei-bungo' } };
       }
       doc.job.status = 'completed'; doc.revision++; return;
     }
@@ -138,9 +140,13 @@ test('five stages, edited OCR, optional translation, publication, history and do
   await expect(page.getByLabel('翻訳用本文')).toHaveValue('つれづれなるままに、日暮らし硯に向かひて心にうつりゆくよしなしごとを');
   await page.getByLabel('翻訳の終了行').selectOption('2');
   await page.getByLabel('翻訳用本文').fill('つれづれなるままに、日暮らし硯に向かひて。');
+  // The item's word-hint dictionary is shown before translating, with a link to change it.
+  await expect(page.locator('.kobun-word-hints')).toContainText('語の手掛かりの辞書: 中世文語UniDic 2025.12（鎌倉時代の軍記・説話・日記などの文語文）（資料の設定）');
+  await expect(page.locator('.kobun-word-hints a')).toHaveAttribute('href', `/admin/item/${doc.source.item_id}/edit#kobun-ocr-word-hints`);
   await page.screenshot({ path: 'var/test-results/translation-v3/workspace-input.png', fullPage: true });
   await page.getByRole('button', { name: 'この本文を現代語訳', exact: true }).click();
   await expect(page.locator('.kobun-translation')).toContainText('することもなく');
+  await expect(page.getByText('· 語の手掛かり: 中世文語UniDic 2025.12 ·', { exact: false })).toBeVisible();
   await expect(page.getByText('試験用の確認箇所')).toBeVisible();
   await expect(page.getByText('読みの候補：向かって')).toBeVisible();
   await page.screenshot({ path: 'var/test-results/translation-v3/workspace-uncertainties.png', fullPage: true });
