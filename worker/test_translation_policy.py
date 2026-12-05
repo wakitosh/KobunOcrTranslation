@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 from urllib.error import HTTPError, URLError
 from unittest.mock import patch
-from translation_policy import parse_translation, sampling_settings, check_text, REVISION, TEXT_REVISION, TEXT_PROMPT, MODERN_REVISION, MODERN_PROMPT, worker_config
+from translation_policy import parse_translation, sampling_settings, check_text, longest_copy, COPY_WARNING_CHARS, REVISION, TEXT_REVISION, TEXT_PROMPT, MODERN_REVISION, MODERN_PROMPT, worker_config
 from engine import translate, local_json
 
 
@@ -126,6 +126,22 @@ class TranslationPolicyTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '翻訳指示または本文'):
                 translate({'lines':[{'id':'a','raw':'本文のみ'}]}, {'llm_url':'http://local','llm_model':'test','prompt_revision':TEXT_REVISION})
             self.assertEqual(call.call_count, 1)
+
+    def test_long_untranslated_run_is_a_review_flag(self):
+        raw = 'ゆく河の流れは絶えずして、しかももとの水にあらず。よどみに浮かぶうたかたは、かつ消えかつ結びて、久しくとどまりたるためしなし。'
+        copied = 'よどみに浮かぶうたかたは、かつ消えかつ結びて、久しくとどまりたる'
+        flag = lambda warnings: [w for w in warnings if '訳されずに残った' in w]
+        text, warnings, overlap = check_text('流れていく川の水は絶えない。'+copied+'という例はない。', raw)
+        self.assertEqual(longest_copy(raw, text), COPY_WARNING_CHARS)
+        self.assertLess(overlap, 0.85)
+        self.assertEqual(len(flag(warnings)), 1)
+        text, warnings, _ = check_text('流れていく川の水は絶えない。'+copied[:-1]+'という例はない。', raw)
+        self.assertEqual(longest_copy(raw, text), COPY_WARNING_CHARS-1)
+        self.assertEqual(flag(warnings), [])
+
+    def test_copy_length_ignores_punctuation_and_spaces(self):
+        self.assertEqual(longest_copy('「ゆく河の流れは」絶えずして', 'ゆく河の、流れ は'), 7)
+        self.assertEqual(longest_copy('月いとあかし。', '月がとても明るい。'), 1)
 
     def test_foreign_word_and_fragment_are_review_flags(self):
         text, warnings, _ = check_text('雨 even 降るのも趣がある。', '雨などのふるさへおかし')

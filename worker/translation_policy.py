@@ -80,9 +80,25 @@ def sampling_settings(overrides, structured=True):
     return settings
 
 
+COPY_WARNING_CHARS = 30
+
+
+def _comparable(value):
+    return re.sub(r'[\s、。，．,.「」『』・]', '', value)
+
+
 def overlap_ratio(source, translated):
-    normalize = lambda value: re.sub(r'[\s、。，．,.「」『』・]', '', value)
-    return SequenceMatcher(None, normalize(source), normalize(translated), autojunk=False).ratio()
+    return SequenceMatcher(None, _comparable(source), _comparable(translated), autojunk=False).ratio()
+
+
+def longest_copy(source, translated):
+    """Length of the longest run of characters that the translation shares with the source.
+
+    Compared as in overlap_ratio. A long run usually means part of the source was left untranslated
+    while the rest was translated, which overlap_ratio alone does not catch.
+    """
+    a, b = _comparable(source), _comparable(translated)
+    return SequenceMatcher(None, a, b, autojunk=False).find_longest_match(0, len(a), 0, len(b)).size
 
 
 def check_text(text, source, notes=None):
@@ -97,6 +113,8 @@ def check_text(text, source, notes=None):
         warnings.append('読みや解釈が確定していない箇所があります。原文と確認箇所を照合してください。')
     if len(source) >= 100 and len(text) < len(source)*0.4:
         warnings.append('入力に比べて訳が短いため、内容の省略がないか確認してください。')
+    if longest_copy(source, text) >= COPY_WARNING_CHARS:
+        warnings.append('訳文に原文と同じ文字列が長く続く箇所があります。訳されずに残った部分がないか確認してください。')
     if set(re.findall(r'[A-Za-z]{2,}', text)) - set(re.findall(r'[A-Za-z]{2,}', source)):
         warnings.append('原文にない英字の語が含まれています。外国語の混入や誤訳がないか確認してください。')
     if source and source[-1] not in '。．.!！?？」』':
