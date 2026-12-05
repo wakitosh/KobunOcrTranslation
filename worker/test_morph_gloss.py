@@ -103,6 +103,12 @@ class RealDictionaryTest(unittest.TestCase):
         self.assertTrue(any('はず（打消）' in line for line in lines))
 
 
+    def test_quoted_forms_stay_aligned_after_line_breaks_and_spaces(self):
+        analyzer = Analyzer(LOCAL_DICTIONARY)
+        self.assertIn('・「めづらしい」＝珍しい（めずらしい、形容詞）', morph_gloss.gloss_lines('これは\nおめづらしい', analyzer))
+        self.assertIn('・「うつくしう」＝美しい（うつくしい、形容詞）', morph_gloss.gloss_lines('いと うつくしうて', analyzer))
+        self.assertTrue(any('「るる」はる・れる' in line for line in morph_gloss.gloss_lines('人に\n笑はるることもあり。', analyzer)))
+
     def test_passive_ru_is_explained_although_its_lemma_is_the_modern_form(self):
         lines = morph_gloss.gloss_lines('人に笑はるることもあり。', Analyzer(LOCAL_DICTIONARY))
         self.assertTrue(any('「るる」はる・れる（受身・尊敬・自発・可能）' in line for line in lines))

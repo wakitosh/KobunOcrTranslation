@@ -12,7 +12,7 @@ and a dictionary fetched with assets.py; without them no hints are produced.
 from pathlib import Path
 import re
 
-REVISION = 'kobun-morph-gloss-2'
+REVISION = 'kobun-morph-gloss-3'
 HEADER = '【語の手掛かり（形態素解析による機械的な推定です。文脈に合わないものは無視し、訳文には書かないでください）】'
 MIN_PROB = 0.9
 LIMIT = 12
@@ -134,6 +134,10 @@ def gloss_lines(text, analyzer):
         restored = analyzer.restore_dakuten(part)
         position = 0
         for token in analyzer.tokens(restored):
+            # MeCab drops spaces, tabs and line breaks before a token; skip them so the quoted form lines up.
+            while (position < len(restored) and restored[position].isspace()
+                   and not restored.startswith(token['surface'], position)):
+                position += 1
             token['source'] = part[position:position + len(token['surface'])]
             position += len(token['surface'])
             tokens.append(token)
