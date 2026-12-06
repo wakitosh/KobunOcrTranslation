@@ -101,6 +101,77 @@ def longest_copy(source, translated):
     return SequenceMatcher(None, a, b, autojunk=False).find_longest_match(0, len(a), 0, len(b)).size
 
 
+_DIGITS = {'〇': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '壱': 1, '弐': 2}
+_SMALL_UNITS = {'十': 10, '拾': 10, '百': 100, '千': 1000}
+_LARGE_UNITS = {'万': 10 ** 4, '億': 10 ** 8}
+_TENS = {'廿': 20, '卅': 30}
+_NUMERAL = re.compile(r'[〇一二三四五六七八九十百千万億廿卅壱弐][〇一二三四五六七八九十百千万億廿卅壱弐拾]*|[0-9０-９]+')
+_APPROXIMATE = re.compile(r'([〇一二三四五六七八九十百千万億廿卅壱弐拾]+|[0-9０-９]+)[、，,・〜～]'
+                          r'([一二三四五六七八九0-9０-９])(?![〇一二三四五六七八九十百千万億0-9０-９])')
+_KANA_NUMBERS = {'ひとつ': 1, 'ふたつ': 2, 'みっつ': 3, 'よっつ': 4, 'いつつ': 5, 'むっつ': 6, 'ななつ': 7,
+                 'やっつ': 8, 'ここのつ': 9, 'ひとり': 1, 'ふたり': 2}
+
+
+def _run_values(run):
+    """Values of one run of numerals: 三十四→34, 一百三拾六→136, 廿七→27, 二〇二六→2026.
+
+    Digits side by side without a unit are an approximate number and give each value
+    (三十四五→34 and 35, 廿七八→27 and 28). A run of 〇 alone is a mark, not a number.
+    """
+    if run.isdigit():
+        return [int(run)]
+    if '〇' in run:
+        if not run.strip('〇'):
+            return []
+        return [int(''.join(str(_DIGITS[c]) for c in run if c in _DIGITS))]
+    values, total, section, digit = [], 0, 0, None
+    for c in run:
+        if c in _DIGITS:
+            if digit is not None:
+                values.append(total + section + digit)
+            digit = _DIGITS[c]
+        elif c in _TENS:
+            section += _TENS[c]
+            digit = None
+        elif c in _SMALL_UNITS:
+            section += (1 if digit is None else digit) * _SMALL_UNITS[c]
+            digit = None
+        else:
+            total += (section + (digit or 0) or 1) * _LARGE_UNITS[c]
+            section, digit = 0, None
+    values.append(total + section + (digit or 0))
+    return values
+
+
+def number_values(text):
+    """Numbers written in a text: kanji numerals, digits, 三十四、五 (34 and 35) and ひとり/ふたつ etc."""
+    values = set()
+    for m in _NUMERAL.finditer(text):
+        values.update(_run_values(m.group()))
+    for m in _APPROXIMATE.finditer(text):
+        first = _run_values(m.group(1))
+        if first:
+            values.add(first[-1] - first[-1] % 10 + _run_values(m.group(2))[0])
+    values.update(value for word, value in _KANA_NUMBERS.items() if word in text)
+    return values
+
+
+def changed_numbers(source, translated):
+    """Numbers of the source missing from the translation, and numbers the translation adds.
+
+    Both lists are non-empty when a number seems to have been replaced by another one
+    (家数百七十軒 → 七百七十軒). A number that only disappears is usually idiomatic
+    (現当二世 → 現世と来世, the 一 heading an article), so it is not flagged on its own.
+    Kana numbers of the source (ひとり) may become numerals in the translation.
+    """
+    in_source = {value for m in _NUMERAL.finditer(source) for value in _run_values(m.group())}
+    in_translation = number_values(translated)
+    explained = in_source | number_values(source)
+    missing = sorted(v for v in in_source if v not in in_translation)
+    added = sorted(v for v in in_translation if v not in explained)
+    return (missing, added) if missing and added else ([], [])
+
+
 def check_text(text, source, notes=None):
     if not isinstance(text, str) or not text.strip():
         raise ValueError('現代語訳が空でした。')
@@ -115,6 +186,8 @@ def check_text(text, source, notes=None):
         warnings.append('入力に比べて訳が短いため、内容の省略がないか確認してください。')
     if longest_copy(source, text) >= COPY_WARNING_CHARS:
         warnings.append('訳文に原文と同じ文字列が長く続く箇所があります。訳されずに残った部分がないか確認してください。')
+    if changed_numbers(source, text)[0]:
+        warnings.append('原文の数が訳では別の数になっている箇所があります。数を原文と照合してください。')
     if set(re.findall(r'[A-Za-z]{2,}', text)) - set(re.findall(r'[A-Za-z]{2,}', source)):
         warnings.append('原文にない英字の語が含まれています。外国語の混入や誤訳がないか確認してください。')
     if source and source[-1] not in '。．.!！?？」』':

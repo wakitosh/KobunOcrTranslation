@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 from urllib.error import HTTPError, URLError
 from unittest.mock import patch
-from translation_policy import parse_translation, sampling_settings, check_text, longest_copy, COPY_WARNING_CHARS, REVISION, TEXT_REVISION, TEXT_PROMPT, MODERN_REVISION, MODERN_PROMPT, worker_config
+from translation_policy import parse_translation, sampling_settings, check_text, longest_copy, changed_numbers, number_values, COPY_WARNING_CHARS, REVISION, TEXT_REVISION, TEXT_PROMPT, MODERN_REVISION, MODERN_PROMPT, worker_config
 from engine import translate, local_json
 
 
@@ -142,6 +142,40 @@ class TranslationPolicyTest(unittest.TestCase):
     def test_copy_length_ignores_punctuation_and_spaces(self):
         self.assertEqual(longest_copy('「ゆく河の流れは」絶えずして', 'ゆく河の、流れ は'), 7)
         self.assertEqual(longest_copy('月いとあかし。', '月がとても明るい。'), 1)
+
+    def test_number_replaced_by_another_is_a_review_flag(self):
+        flag = lambda warnings: [w for w in warnings if '別の数' in w]
+        raw = '一、村の家数百五十三軒、内六軒残る。'
+        _, warnings, _ = check_text('村の家数は五百五十三軒で、そのうち六軒が残った。', raw)
+        self.assertEqual(len(flag(warnings)), 1)
+        self.assertEqual(changed_numbers(raw, '家数が五百五十三軒、六軒が残った。'), ([1, 153], [553]))
+        _, warnings, _ = check_text('村の家数は百五十三軒で、そのうち六軒が残った。', raw)
+        self.assertEqual(flag(warnings), [])
+        _, warnings, _ = check_text('堂の柱は数百本で、その数は三十六本である。', '堂の柱数百三十六本')
+        self.assertEqual(len(flag(warnings)), 1)
+        _, warnings, _ = check_text('堂の柱は136本である。', '堂の柱数百三十六本')
+        self.assertEqual(flag(warnings), [])
+
+    def test_number_that_only_disappears_or_changes_form_is_not_flagged(self):
+        cases = [('現当二世のためとて祈る', '現世と来世のためにと祈る。'),
+                 ('一、年貢は三里の内へ運ぶべき事', '年貢は三里以内へ運ぶこと。'),
+                 ('年の頃廿七八ばかりの侍', '年は二十七、八歳ほどの侍'),
+                 ('橋の上に三十四五の男', '橋の上に三十四、五歳の男'),
+                 ('ふたり一ッぱい飲む', '二人でいっぱい飲む'),
+                 ('寺の坊は四十六区〇本堂は', '寺の坊は四十六区ある。本堂は')]
+        for raw, text in cases:
+            with self.subTest(raw=raw):
+                self.assertEqual(changed_numbers(raw, text), ([], []))
+                self.assertFalse(any('別の数' in w for w in check_text(text, raw)[1]))
+
+    def test_number_values_read_kanji_numerals_and_digits(self):
+        self.assertEqual(number_values('一百三拾六'), {136})
+        self.assertEqual(number_values('一万五千'), {15000})
+        self.assertEqual(number_values('二〇二六年'), {2026})
+        self.assertEqual(number_values('三十四五'), {34, 35})
+        self.assertEqual(number_values('二十七か二十八'), {27, 28})
+        self.assertEqual(number_values('１２人と3人、ふたつ'), {12, 3, 2})
+        self.assertEqual(number_values('落ち葉を拾う。〇'), set())
 
     def test_foreign_word_and_fragment_are_review_flags(self):
         text, warnings, _ = check_text('雨 even 降るのも趣がある。', '雨などのふるさへおかし')
